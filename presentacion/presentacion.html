@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dijkstra en Mi Tren</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  presentación de clase: seria, clara, explicada para quien nunca ha visto Dijkstra
+   IDEA   la exposición es un viaje: cada diapositiva es una estación en la línea de abajo
+   PICTURE el mapa esquemático real (Mi Tren + Mi Macro), vivo: Dijkstra lo recorre como agua y pinta la ruta
+   COLOUR morado profundo #2d1457 (campos), violeta #6d28d9 (acento), blanco; colores propios por línea
+   TYPE   Figtree 800 títulos + Figtree 400/600 texto
+   LAYOUT lienzo fijo 1280×720 escalado a la pantalla; título arriba a la izquierda, figura grande, barra-línea abajo */
+:root{--mor:#2d1457;--mor2:#4c1d95;--vio:#6d28d9;--lila:#ede9fe;--lila2:#f6f3ff;--tinta:#1c1233;--gris:#625a75;--borde:#e4dcf5;
+--ok:#16a34a;--rojo:#dc2626;--agua:#2563eb;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#120a24;overflow:hidden;font-family:Figtree,"Segoe UI",system-ui,sans-serif;color:var(--tinta)}
+#escena{position:fixed;inset:0;overflow:hidden}
+#deck{width:1280px;height:720px;position:absolute;left:50%;top:50%;transform-origin:center;transform:translate(-50%,-50%) scale(.3);background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.slide{position:absolute;inset:0;padding:40px 56px 86px;opacity:0;visibility:hidden;transform:translateX(40px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s .55s}
+.slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1)}
+.slide.atras{transform:translateX(-40px)}
+.slide.campo{background:var(--mor);color:#fff}
+h1{font-size:58px;line-height:1.03;letter-spacing:-.025em;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:38px;line-height:1.06;letter-spacing:-.02em;margin:0 0 6px;font-weight:800;color:var(--mor);text-wrap:balance}
+.bajada{font-size:20px;color:var(--gris);margin:0 0 18px;max-width:1080px}
+p,li{font-size:19px;line-height:1.42}
+.chico{font-size:15px;color:var(--gris)}
+b{font-weight:700}
+.r{opacity:0;transform:translateY(16px)}
+.on .r{animation:entra .7s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:var(--d,0s)}
+@keyframes entra{to{opacity:1;transform:none}}
+.chip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:700;color:#fff;white-space:nowrap;vertical-align:1px}
+.tarjeta{background:var(--lila2);border:1px solid var(--borde);border-radius:14px;padding:16px 18px}
+.tarjeta p{margin:0}
+.tarjeta p+p{margin-top:6px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.btn{font:inherit;font-size:15px;font-weight:700;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;background:var(--vio);color:#fff;transition:transform .15s,background .15s;min-height:40px}
+.btn:hover{background:var(--mor2)}.btn:active{transform:scale(.97)}
+.btn.sec{background:#fff;color:var(--mor);border:1.5px solid var(--borde)}
+.btn.sec:hover{border-color:var(--vio)}
+.btn.on2{background:var(--mor);color:#fff}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #a78bfa;outline-offset:2px}
+.def{display:flex;gap:12px;align-items:flex-start}
+.def .k{flex:none;font-size:13px;font-weight:800;color:#fff;background:var(--vio);border-radius:8px;padding:4px 9px;margin-top:3px}
+/* ---- barra-línea de progreso ---- */
+#viaje{position:absolute;left:0;right:0;bottom:0;height:62px;background:#fff;border-top:1px solid var(--borde);display:flex;align-items:center;padding:0 28px;gap:18px;z-index:5}
+#viaje svg{flex:1;height:30px;overflow:visible}
+#contador{font-size:14px;color:var(--gris);white-space:nowrap;font-variant-numeric:tabular-nums}
+#marca{font-size:13px;font-weight:700;color:var(--mor);white-space:nowrap}
+#ayuda{position:fixed;right:14px;top:10px;color:#cbbfe9;font:13px Figtree,system-ui;z-index:20;background:#120a24d9;padding:6px 8px;border-radius:10px;transition:opacity .4s}
+#ayuda.oculta{opacity:0;pointer-events:none}
+#ayuda button{font:inherit;color:#fff;background:#ffffff1f;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;margin-left:6px}
+/* ---- mapa ---- */
+.mapa text{font-size:14px;fill:var(--tinta);paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
+.mapa text.brt{font-size:10.5px;fill:#3f3a4d}
+.mapa .est{cursor:pointer}
+.mapa .est:hover{stroke:var(--vio);stroke-width:3}
+.trazo{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.dibuja .trazo{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:traza 2.2s ease forwards;animation-delay:var(--d,0s)}
+@keyframes traza{to{stroke-dashoffset:0}}
+select{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--borde);background:#fff;color:var(--tinta);width:100%;min-height:42px}
+label.et{font-size:13px;font-weight:700;color:var(--gris);display:block;margin:0 0 4px}
+input[type=range]{width:100%;accent-color:var(--vio);height:28px}
+/* ---- portada ---- */
+.portada{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:24px;height:100%}
+.equipo{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:26px}
+.equipo span{background:#ffffff1a;border:1px solid #ffffff33;border-radius:99px;padding:6px 14px;font-size:16px;font-weight:600}
+.equipo span.coord{background:#fff;color:var(--mor)}
+/* ---- cifras ---- */
+.cifras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cifra{border-radius:16px;padding:16px 18px;color:#fff}
+.cifra .n{font-size:58px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.cifra .t{font-size:16px;opacity:.94;margin-top:6px}
+/* ---- paso a paso ---- */
+table.pasos{border-collapse:collapse;width:100%;font-size:16px}
+table.pasos th{text-align:left;font-size:12.5px;color:var(--gris);font-weight:700;padding:5px 7px;border-bottom:2px solid var(--borde)}
+table.pasos td{padding:6px 7px;border-bottom:1px solid var(--borde);font-variant-numeric:tabular-nums;transition:background .3s}
+table.pasos tr.fijo td{background:#ede9fe;font-weight:700}
+table.pasos tr.cambio td{background:#fef3c7}
+table.pasos tr.meta td:first-child b{color:var(--vio)}
+.narra{font-size:18px;line-height:1.4;min-height:78px;background:var(--mor);color:#fff;border-radius:12px;padding:11px 15px;margin:10px 0}
+.cola{display:flex;gap:6px;flex-wrap:wrap;min-height:32px;align-items:center}
+.cola span{background:#fff;border:1.5px solid var(--vio);color:var(--mor);border-radius:8px;padding:2px 8px;font-weight:700;font-size:14px}
+.cola span:first-child{background:var(--vio);color:#fff}
+/* ---- demo ---- */
+.demo{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:14px;height:100%;transition:grid-template-columns .5s}
+.demo.grande{grid-template-columns:minmax(0,1fr) 0fr;gap:0}
+.demo.grande .panel{display:none}
+.mapaCaja{position:relative;background:radial-gradient(circle at 50% 40%,#ffffff,#f1ecfc);border-radius:16px;border:1px solid var(--borde);overflow:hidden}
+.mapaCaja svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.mapaCaja svg.arrastrando{cursor:grabbing}
+.reloj{position:absolute;left:14px;top:12px;background:#0b1f4dd9;color:#fff;border-radius:14px;padding:8px 14px;font-weight:800;font-size:28px;font-variant-numeric:tabular-nums;display:none;box-shadow:0 6px 20px rgba(37,99,235,.35)}
+.reloj small{display:block;font-size:12px;font-weight:600;opacity:.8}
+.mapaBtns{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.mapaBtns .btn{font-size:13px;padding:6px 10px;min-height:32px;background:#ffffffe6;color:var(--mor);border:1.5px solid var(--borde)}
+.miniRes{position:absolute;right:12px;bottom:12px;max-width:380px;background:#ffffffee;border:1px solid var(--borde);border-radius:14px;padding:10px 14px;display:none;box-shadow:0 10px 30px rgba(45,20,87,.18)}
+.demo.grande .miniRes:not(:empty){display:block}
+.panel{display:flex;flex-direction:column;gap:8px;min-height:0}
+.fila{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:end}
+.fila select{font-size:14px;padding:6px 8px;min-height:38px}
+.resultado{flex:1;min-height:0;overflow:auto;border-radius:14px;background:#fff;border:1px solid var(--borde);padding:10px 12px}
+.total{display:flex;align-items:baseline;gap:8px}
+.total .n{font-size:38px;font-weight:800;color:var(--mor);letter-spacing:-.03em;line-height:1}
+.seg{display:flex;gap:8px;align-items:flex-start;margin:4px 0;font-size:14px;line-height:1.3}
+.tb{font-size:12.5px;color:var(--gris);margin:0 0 0 8px}
+.presets{display:flex;flex-wrap:wrap;gap:5px}
+.presets .btn{font-size:12.5px;padding:5px 9px;min-height:30px}
+.estado{font-size:13px;color:var(--gris);min-height:18px}
+.modo{display:flex;gap:5px}
+.modo .btn{flex:1;font-size:12.5px;padding:5px 6px;min-height:30px}
+/* ---- barras ---- */
+.barra{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:10px;align-items:center;margin:8px 0;font-size:16px}
+.barra .pista{height:22px;background:var(--lila2);border-radius:6px;overflow:hidden}
+.barra .lleno{height:100%;width:0;border-radius:6px;background:var(--vio);transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.barra .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
+/* ---- carrera ---- */
+.carril{position:relative;height:60px;background:var(--lila2);border-radius:12px;margin:9px 0;overflow:hidden;border:1px solid var(--borde)}
+.carril .tren{position:absolute;left:10px;top:10px;height:40px;width:86px;border-radius:12px 22px 22px 12px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px}
+.carril .meta{position:absolute;right:14px;top:0;bottom:0;border-right:3px dashed var(--gris)}
+.carril .tiempo{position:absolute;left:112px;top:18px;font-weight:800;color:var(--mor);font-size:18px}
+.check{list-style:none;padding:0;margin:0}
+.check li{padding:8px 0 8px 40px;position:relative;border-bottom:1px solid var(--borde);font-size:18px}
+.check li::before{content:"";position:absolute;left:4px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--ok)}
+.check li::after{content:"";position:absolute;left:11px;top:14px;width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 8px}
+
+/* ---- por qué dijkstra ---- */
+.opciones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:6px}
+.opc{position:relative;border-radius:18px;padding:20px 20px 18px;background:#fff;border:1.5px solid var(--borde);box-shadow:0 8px 24px rgba(45,20,87,.07);transition:transform .6s cubic-bezier(.2,.8,.2,1),box-shadow .6s,border-color .6s}
+.opc h3{margin:0 0 4px;font-size:22px;color:var(--mor)}
+.opc .que{font-size:16px;color:var(--gris);margin:0 0 12px;min-height:44px}
+.opc .mini{display:block;width:100%;height:104px;border-radius:12px;background:var(--lila2);margin-bottom:12px}
+.opc .veredicto{display:flex;gap:10px;align-items:flex-start;font-size:16.5px;line-height:1.35}
+.opc .marca{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;transform:scale(0)}
+.on .opc .marca{animation:pop .5s cubic-bezier(.3,1.6,.5,1) forwards;animation-delay:var(--dm,1s)}
+@keyframes pop{to{transform:scale(1)}}
+.opc.gana{border-color:var(--vio);background:linear-gradient(160deg,#fff 0%,#f3eeff 100%)}
+.on .opc.gana{animation:entra .7s cubic-bezier(.2,.8,.2,1) forwards var(--d,0s),gana 1s cubic-bezier(.2,.8,.2,1) forwards 2.2s,brilla 2.4s ease-in-out 3.2s infinite alternate}
+@keyframes brilla{from{box-shadow:0 22px 50px rgba(109,40,217,.32)}to{box-shadow:0 22px 60px rgba(192,38,211,.45)}}
+@keyframes gana{to{transform:translateY(-10px) scale(1.04);box-shadow:0 22px 50px rgba(109,40,217,.32)}}
+.sello{position:absolute;right:-10px;top:-14px;background:linear-gradient(135deg,#7c3aed,#c026d3);color:#fff;font-weight:800;font-size:14px;letter-spacing:.06em;border-radius:99px;padding:6px 14px;box-shadow:0 6px 16px rgba(124,58,237,.45);opacity:0;transform:scale(2.2) rotate(-14deg)}
+.on .sello{animation:sello .5s cubic-bezier(.3,1.4,.5,1) forwards 2.6s}
+@keyframes sello{to{opacity:1;transform:scale(1) rotate(-6deg)}}
+.opc.pierde{opacity:1}
+.on .opc.pierde{animation:entra .7s cubic-bezier(.2,.8,.2,1) forwards var(--d,0s),apaga .8s ease forwards 2.2s}
+@keyframes apaga{from{opacity:1}to{opacity:.62;filter:saturate(.5)}}
+.condicion{margin-top:22px;display:flex;align-items:center;gap:16px;border-radius:16px;padding:14px 20px;background:var(--mor);color:#fff}
+.condicion .k{flex:none;background:#ffffff22;border-radius:10px;padding:6px 12px;font-weight:800;font-size:14px;letter-spacing:.04em}
+.condicion p{margin:0;font-size:18.5px}
+/* ---- carpeta ---- */
+.carpeta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:22px;height:calc(100% - 92px)}
+.arbol{position:relative;border-radius:20px;padding:16px 16px;background:linear-gradient(160deg,#2d1457 0%,#4c1d95 60%,#6d28d9 120%);box-shadow:0 18px 44px rgba(45,20,87,.35);overflow:hidden}
+.arbol::before{content:"";position:absolute;width:340px;height:340px;right:-120px;top:-140px;border-radius:50%;background:radial-gradient(circle,#c084fc55,transparent 70%);animation:flota 7s ease-in-out infinite alternate}
+@keyframes flota{to{transform:translate(-60px,80px)}}
+.raiz{display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;font-size:17px;margin:0 0 8px 4px;position:relative}
+.raiz small{font-weight:600;color:#c4b5fd;font-size:13px}
+.item{position:relative;display:flex;align-items:center;gap:11px;width:100%;text-align:left;font:inherit;color:#fff;background:#ffffff10;border:1.5px solid #ffffff1c;border-radius:14px;padding:6px 12px;margin:5px 0;cursor:pointer;opacity:0;transform:translateX(-26px);transition:background .3s,border-color .3s,transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.on .item{animation:entraI .6s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:var(--d,0s)}
+@keyframes entraI{to{opacity:1;transform:none}}
+.item.sub{margin-left:34px;width:calc(100% - 34px)}
+.item.sub::before{content:"";position:absolute;left:-20px;top:50%;width:16px;border-top:2px solid #ffffff40}
+.item:hover{background:#ffffff1f}
+.item.sel{background:#fff;color:var(--mor);border-color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.28);transform:translateX(8px) scale(1.02)}
+.item .nom{font-weight:800;font-size:17px;font-family:ui-monospace,"Cascadia Code",Consolas,monospace}
+.item .tag{margin-left:auto;font-size:12.5px;font-weight:700;opacity:.8;white-space:nowrap}
+.item svg{flex:none;width:34px;height:28px;overflow:visible}
+.item .tapa{transform-origin:4px 9px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.item.sel .tapa{transform:skewX(-14deg) scaleY(.82) translate(3px,1px)}
+.detalle{position:relative;border-radius:20px;background:#fff;border:1.5px solid var(--borde);box-shadow:0 14px 40px rgba(45,20,87,.12);padding:22px 26px;overflow:hidden}
+.detalle .franja{position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--c,#6d28d9);transition:background .4s}
+.detalle .cab{display:flex;align-items:center;gap:14px}
+.detalle .icono{width:64px;height:54px;flex:none}
+.detalle h3{margin:0;font-size:30px;color:var(--mor);font-family:ui-monospace,"Cascadia Code",Consolas,monospace;letter-spacing:-.02em}
+.detalle .trad{display:inline-block;margin-top:4px;background:var(--lila);color:var(--mor2);font-weight:800;font-size:14.5px;border-radius:99px;padding:3px 12px}
+.detalle .bloque{margin-top:14px}
+.detalle .bloque .k{font-size:12.5px;font-weight:800;letter-spacing:.08em;color:var(--vio);text-transform:uppercase}
+.detalle .bloque p{margin:3px 0 0;font-size:17.5px;line-height:1.4}
+.archivos{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.archivos span{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;font-weight:700;background:var(--lila2);border:1px solid var(--borde);color:var(--mor);border-radius:8px;padding:3px 9px;opacity:0;transform:translateY(8px) scale(.9);animation:chipIn .45s cubic-bezier(.3,1.4,.5,1) forwards;animation-delay:var(--d,0s)}
+@keyframes chipIn{to{opacity:1;transform:none}}
+.detalle .cuerpo{animation:fundido .5s ease}
+@keyframes fundido{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.carpetaBtns{position:absolute;right:56px;top:44px;display:flex;gap:8px}
+.puntos{display:flex;gap:6px;position:absolute;right:22px;bottom:16px}
+.puntos i{width:8px;height:8px;border-radius:50%;background:var(--borde);transition:background .3s,width .3s}
+.puntos i.on3{background:var(--vio);width:22px;border-radius:99px}
+#girar{display:none}
+@media (orientation:portrait) and (max-width:900px){#girar{display:flex;position:fixed;left:0;right:0;bottom:12%;justify-content:center;z-index:30;pointer-events:none}#girar span{font:600 15px Figtree,system-ui;color:#e9e2ff;background:#2d1457;border:1px solid #6d28d9;border-radius:99px;padding:10px 18px;animation:latido 1.8s ease-in-out infinite}#ayuda{display:none}}
+@keyframes latido{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.slide,.r,.dibuja .trazo{transition:none!important;animation:none!important;opacity:1!important;transform:none!important;stroke-dashoffset:0!important}
+@media (prefers-reduced-motion:reduce){.item,.archivos span,.opc .marca,.sello{animation:none!important;opacity:1!important;transform:none!important}}}
+</style>
+</head>
+<body>
+<div id="ayuda">← → para avanzar · F pantalla completa<button id="bFull" type="button">Pantalla completa</button></div>
+<div id="girar"><span>↻ Gira el teléfono para verla en grande</span></div>
+<div id="escena"><div id="deck">
+
+<!-- 1 · PORTADA -->
+<section class="slide campo" data-nombre="Portada">
+  <div class="portada">
+    <div style="display:flex;flex-direction:column;justify-content:center">
+      <div class="r chico" style="color:#c4b5fd;font-size:17px;font-weight:600">Algoritmos · Ingeniería Informática · CUTlaquepaque, Universidad de Guadalajara</div>
+      <h1 class="r" style="--d:.1s;margin-top:14px">¿Cuál es la ruta más rápida en Mi Tren y Mi Macro?</h1>
+      <p class="r" style="--d:.25s;font-size:23px;color:#e9e2ff;margin:16px 0 0">Rutas óptimas con el algoritmo de Dijkstra, programado por nosotros en Python.</p>
+      <div class="equipo r" style="--d:.4s"><span class="coord">Jonathan · coordinador</span><span>Paulina</span><span>Eduardo</span><span>Yaneli</span></div>
+      <div class="r chico" style="--d:.55s;color:#c4b5fd;margin-top:22px">27 de noviembre de 2026</div>
+    </div>
+    <div style="position:relative"><svg id="mapaPortada" class="mapa" style="position:absolute;inset:0;width:100%;height:100%"></svg></div>
+  </div>
+</section>
+
+<!-- 2 · EL PROBLEMA -->
+<section class="slide" data-nombre="El problema">
+  <h2 class="r">Quiero ir de Periférico Norte a Tetlán. ¿Por dónde me voy?</h2>
+  <p class="bajada r" style="--d:.1s">Hay varios caminos posibles, y no siempre el más obvio es el más rápido: depende de cuánto tarda cada tramo y de cuántas veces tienes que transbordar.</p>
+  <div class="grid2" style="align-items:start">
+    <div class="cifras">
+      <div class="cifra r" style="--d:.2s;background:var(--mor)"><div class="n" data-cuenta="6">0</div><div class="t">líneas: 4 de tren ligero y 2 de Mi Macro</div></div>
+      <div class="cifra r" style="--d:.3s;background:var(--vio)"><div class="n" data-cuenta="118">0</div><div class="t">estaciones reales</div></div>
+      <div class="cifra r" style="--d:.4s;background:var(--mor2)"><div class="n" data-cuenta="119">0</div><div class="t">tramos entre estaciones</div></div>
+      <div class="cifra r" style="--d:.5s;background:#7c3aed"><div class="n" data-cuenta="10">0</div><div class="t">lugares para transbordar</div></div>
+    </div>
+    <div>
+      <div class="tarjeta r" style="--d:.35s">
+        <p><b>¿Qué es transbordar?</b></p>
+        <p>Bajarte de un tren (o de un Mi Macro) y subirte a otra línea para seguir tu viaje. Te cuesta tiempo: caminar al otro andén y esperar.</p>
+      </div>
+      <div class="tarjeta r" style="--d:.5s;margin-top:12px">
+        <p><b>Nuestro objetivo</b></p>
+        <p>Que el programa encuentre solo la ruta de <b>menor tiempo</b> (no la de menos kilómetros) y diga qué líneas tomar y dónde transbordar.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- · POR QUÉ DIJKSTRA -->
+<section class="slide" data-nombre="Por qué Dijkstra">
+  <h2 class="r">¿Por qué elegimos Dijkstra?</h2>
+  <p class="bajada r" style="--d:.1s">El profe pidió elegir un algoritmo, programarlo nosotros y aplicarlo a un problema real. Comparamos tres opciones para buscar rutas.</p>
+  <div class="opciones">
+    <div class="opc pierde r" style="--d:.25s">
+      <h3>Búsqueda por anchura</h3>
+      <p class="que">Busca el camino con <b>menos estaciones</b>.</p>
+      <svg class="mini" viewBox="0 0 300 106" id="miniBFS"></svg>
+      <div class="veredicto"><span class="marca" style="background:var(--rojo);--dm:1.1s">✕</span><span>No cuenta los minutos: menos estaciones no siempre es más rápido.</span></div>
+    </div>
+    <div class="opc pierde r" style="--d:.4s">
+      <h3>Bellman-Ford</h3>
+      <p class="que">Encuentra el camino correcto, revisando <b>todo muchas veces</b>.</p>
+      <svg class="mini" viewBox="0 0 300 106" id="miniBF"></svg>
+      <div class="veredicto"><span class="marca" style="background:#d97706;--dm:1.4s">!</span><span>Funciona, pero es más lento. Está pensado para costos negativos, que aquí no existen.</span></div>
+    </div>
+    <div class="opc gana r" style="--d:.55s">
+      <span class="sello">ELEGIDO</span>
+      <h3>Dijkstra</h3>
+      <p class="que">Encuentra el camino con <b>menos minutos</b>, avanzando siempre por lo más cercano.</p>
+      <svg class="mini" viewBox="0 0 300 106" id="miniDJ"></svg>
+      <div class="veredicto"><span class="marca" style="background:var(--ok);--dm:1.7s">✓</span><span>Correcto y rápido, siempre que ningún tramo cueste minutos negativos.</span></div>
+    </div>
+  </div>
+  <div class="condicion r" style="--d:1.9s"><span class="k">¿SE CUMPLE?</span><p>En el transporte <b>el tiempo nunca es negativo</b>: ningún tramo te regresa minutos. Por eso Dijkstra encaja perfecto.</p></div>
+</section>
+
+<!-- 3 · QUÉ CONSTRUIMOS -->
+<section class="slide" data-nombre="Qué construimos">
+  <h2 class="r">Qué construimos</h2>
+  <p class="bajada r" style="--d:.1s">Un sistema completo, no solo el algoritmo.</p>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px">
+    <div class="tarjeta r" style="--d:.15s"><div style="font-size:40px;font-weight:800;color:var(--vio)">1</div><p><b>La red en archivos</b></p><p class="chico">Estaciones, tramos y transbordos. El programa los revisa al cargarlos para detectar errores.</p><p style="margin-top:8px"><code style="font-size:12.5px;background:#fff;border:1px solid var(--borde)">data/ · utils.py · red.py</code></p></div>
+    <div class="tarjeta r" style="--d:.3s"><div style="font-size:40px;font-weight:800;color:var(--vio)">2</div><p><b>Dos versiones de Dijkstra</b></p><p class="chico">Una sencilla y una optimizada, para comparar su velocidad.</p><p style="margin-top:8px"><code style="font-size:12.5px;background:#fff;border:1px solid var(--borde)">algoritmo.py</code></p></div>
+    <div class="tarjeta r" style="--d:.45s"><div style="font-size:40px;font-weight:800;color:var(--vio)">3</div><p><b>52 pruebas automáticas</b></p><p class="chico">Revisan solas que las respuestas sean correctas, incluso en casos raros.</p><p style="margin-top:8px"><code style="font-size:12.5px;background:#fff;border:1px solid var(--borde)">tests/</code></p></div>
+    <div class="tarjeta r" style="--d:.6s"><div style="font-size:40px;font-weight:800;color:var(--vio)">4</div><p><b>Medición de velocidad</b></p><p class="chico">Gráficas con redes de prueba de hasta 4,000 estaciones, y un notebook de Jupyter que lo demuestra todo.</p><p style="margin-top:8px"><code style="font-size:12.5px;background:#fff;border:1px solid var(--borde)">rendimiento.py · demo.ipynb</code></p></div>
+  </div>
+  <div class="tarjeta r" style="--d:.8s;margin-top:20px;display:flex;gap:18px;align-items:center;background:#fff">
+    <div style="flex:none;font-size:15px;font-weight:800;color:#fff;background:var(--mor);border-radius:10px;padding:10px 14px;white-space:nowrap">Sobre los datos</div>
+    <p style="font-size:18px">Los <b>nombres de las estaciones, su orden y dónde se conectan</b> son reales (SITEUR y notas de prensa). Los <b>minutos entre estaciones los estimamos nosotros</b>, porque no hay tiempos oficiales publicados por tramo. Por eso es un prototipo escolar, no una app oficial.</p>
+  </div>
+</section>
+
+<!-- · CARPETA DEL PROYECTO -->
+<section class="slide" data-nombre="Carpeta">
+  <h2 class="r">Así está organizado el proyecto</h2>
+  <p class="bajada r" style="--d:.1s">Cada carpeta tiene una sola tarea. Los nombres en inglés son una costumbre entre programadores.</p>
+  <div class="carpetaBtns r" style="--d:.2s"><button class="btn sec" id="bRecorrer" type="button">▶ Recorrer solo</button></div>
+  <div class="carpeta">
+    <div class="arbol" id="arbol"><div class="raiz r" style="--d:.15s"><svg width="30" height="26" viewBox="0 0 34 28"><path d="M2 6a3 3 0 0 1 3-3h8l3 3h13a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill="#fde68a"/></svg>Proyecto_Dijkstra_MiTren <small>· la carpeta que entregamos</small></div></div>
+    <div class="detalle" id="detalle"><div class="franja"></div><div class="cuerpo" id="detCuerpo"></div><div class="puntos" id="puntos"></div></div>
+  </div>
+</section>
+
+<!-- 4 · GRAFO -->
+<section class="slide" data-nombre="La red como grafo">
+  <h2 class="r">Para la computadora, la red es un grafo</h2>
+  <p class="bajada r" style="--d:.1s">Un grafo son puntos unidos por líneas, y cada línea tiene un número.</p>
+  <div class="grid2" style="grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)">
+    <div>
+      <div class="tarjeta r" style="--d:.15s;margin-bottom:10px;padding:12px 16px">
+        <div class="def" style="margin-bottom:6px"><span class="k">Nodo</span><p style="font-size:17px">una estación (los círculos)</p></div>
+        <div class="def" style="margin-bottom:6px"><span class="k">Arista</span><p style="font-size:17px">el tramo entre dos estaciones seguidas</p></div>
+        <div class="def"><span class="k">Peso</span><p style="font-size:17px">los minutos de ese tramo (los números)</p></div>
+      </div>
+      <div class="tarjeta r" style="--d:.5s;background:#fff" id="sumaCaminos"><p><b>De Mezquitán a San Juan de Dios hay dos caminos.</b> Para saber cuál es más rápido, se suman los pesos de cada uno.</p></div>
+      <button class="btn sec r" style="--d:.6s;margin-top:10px" id="bCaminos" type="button">Repetir la comparación</button>
+    </div>
+    <div class="tarjeta r" style="--d:.2s;padding:0;position:relative;height:470px;background:#fff"><svg id="grafoCentro" style="position:absolute;inset:0;width:100%;height:100%"></svg></div>
+  </div>
+</section>
+
+<!-- 5 · RED COMPLETA -->
+<section class="slide" data-nombre="La red completa" style="padding:30px 44px 80px">
+  <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:100%;gap:22px">
+    <div class="mapaCaja r" style="--d:.1s"><svg id="mapaRed" class="mapa"></svg></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h2 class="r" style="font-size:34px">Tren ligero + Mi Macro</h2>
+      <div class="leyenda r" style="--d:.1s" id="leyendaRed"></div>
+      <div class="tarjeta r" style="--d:.2s"><p><b>¿Por qué agregamos Mi Macro?</b> La Línea 4 (Las Juntas – Tlajomulco) no toca a las otras líneas de tren. Se llega a ella por <b>Mi Macro Calzada</b>, caminando de Fray Angélico a Las Juntas. Sin Mi Macro, a la L4 no se podía llegar.</p></div>
+      <div class="tarjeta r" style="--d:.32s;background:#ecfdf3;border-color:#bbf7d0"><p style="color:var(--ok)"><b>Datos reales</b></p><p style="font-size:17px">Las 118 estaciones, su orden y los 10 lugares de transbordo.</p></div>
+      <div class="tarjeta r" style="--d:.44s;background:#fff7ed;border-color:#fed7aa"><p style="color:#c2410c"><b>Datos estimados por nosotros</b></p>
+        <p style="font-size:16px">Tren L1–L3: 2 a 3 min por tramo · L4: 5 min (35 min de recorrido anunciados ÷ 7 tramos) · Mi Macro: 2 min (Periférico: 1 h 23 min anunciados ÷ 41 tramos) · Transbordo: 3 min, más la caminata si las estaciones están separadas.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · TRANSBORDOS -->
+<section class="slide" data-nombre="Transbordos">
+  <h2 class="r">¿Cómo le enseñamos que transbordar cuesta tiempo?</h2>
+  <p class="bajada r" style="--d:.1s">En Juárez se cruzan la Línea 1 y la Línea 2. Si Juárez fuera <b>un solo punto</b>, la computadora pensaría que cambiar de línea es instantáneo: 0 minutos.</p>
+  <div class="grid2" style="grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);align-items:center">
+    <div class="tarjeta r" style="--d:.2s;padding:0;height:390px;position:relative;background:#fff"><svg id="svgDividir" viewBox="0 0 640 400" style="position:absolute;inset:0;width:100%;height:100%"></svg></div>
+    <div>
+      <p class="r" style="--d:.3s"><b>La solución:</b> dibujamos Juárez <b>dos veces</b>, un punto por cada andén: "Juárez en Línea 1" y "Juárez en Línea 2".</p>
+      <p class="r" style="--d:.45s">Para pasar de un andén al otro hay que recorrer una arista que vale <b>3 minutos</b>: lo que tardas en bajar, caminar y esperar.</p>
+      <p class="r" style="--d:.6s">Así, cada cambio de línea suma su costo, y <b>el algoritmo no cambia en nada</b>: solo cambiamos el dibujo.</p>
+      <button class="btn r" style="--d:.75s" id="bDividir" type="button">Separar los andenes</button>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · LA IDEA -->
+<section class="slide" data-nombre="La idea de Dijkstra">
+  <h2 class="r">La idea de Dijkstra: como agua que se riega</h2>
+  <p class="bajada r" style="--d:.1s">Imagina que sueltas agua en el origen y avanza por las vías a la misma velocidad hacia todos lados.</p>
+  <div class="grid2" style="grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)">
+    <div class="tarjeta r" style="--d:.2s;padding:0;height:430px;position:relative;background:#fff">
+      <svg id="svgAgua" viewBox="0 0 560 420" style="position:absolute;inset:0;width:100%;height:100%"></svg>
+      <div id="relojAgua" style="position:absolute;left:14px;top:10px;font-weight:800;color:var(--agua);font-size:22px">0 min</div>
+    </div>
+    <div>
+      <div class="tarjeta r" style="--d:.3s;margin-bottom:10px"><p><b>1.</b> El agua moja primero lo que está a 1 minuto, luego a 2, a 3... Cada estación queda marcada con el momento en que el agua llegó.</p></div>
+      <div class="tarjeta r" style="--d:.42s;margin-bottom:10px"><p><b>2.</b> La primera vez que el agua toca el destino, <b>ese es el camino más rápido</b>: si existiera uno más rápido, el agua habría llegado antes por ahí.</p></div>
+      <div class="tarjeta r" style="--d:.54s;background:#fff"><p><b>¿Y cómo sabe hacia dónde está el destino?</b> <b style="color:var(--vio)">No lo sabe, y no lo necesita.</b> No adivina la dirección: avanza parejo hacia todos lados. Por eso nunca se equivoca.</p></div>
+      <button class="btn r" style="--d:.65s;margin-top:12px" id="bAgua" type="button">Soltar el agua otra vez</button>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · PASO A PASO -->
+<section class="slide" data-nombre="Paso a paso">
+  <h2 class="r">Paso a paso: estamos en A y queremos llegar a F</h2>
+  <p class="bajada r" style="--d:.1s;margin-bottom:10px">La computadora hace lo mismo que el agua, pero en pasos: <b>siempre visita la estación pendiente que está más cerca de A</b> y desde ahí revisa a sus vecinas.</p>
+  <div class="grid2" style="gap:22px">
+    <div class="tarjeta r" style="--d:.2s;padding:0;height:440px;position:relative;background:#fff"><svg id="svgToy" viewBox="0 0 560 420" style="position:absolute;inset:0;width:100%;height:100%"></svg></div>
+    <div class="r" style="--d:.3s">
+      <div style="display:flex;gap:8px;align-items:center"><button class="btn" id="bPaso" type="button">Siguiente paso ▶</button><button class="btn sec" id="bAuto" type="button">Avanzar solo</button><button class="btn sec" id="bReset" type="button">Empezar de nuevo</button></div>
+      <div class="narra" id="narra"></div>
+      <table class="pasos" id="tablaToy"></table>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><span class="chico" style="white-space:nowrap;font-size:13.5px">Pendientes (de la más cercana a la más lejana):</span><div class="cola" id="colaToy"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · DOS VERSIONES -->
+<section class="slide" data-nombre="Dos versiones">
+  <h2 class="r">Dos formas de buscar la estación más cercana</h2>
+  <p class="bajada r" style="--d:.1s">En cada paso, el algoritmo necesita saber cuál de las pendientes está más cerca. Programamos dos formas de averiguarlo. <b>Las dos dan exactamente la misma ruta</b>; solo cambia la velocidad.</p>
+  <div class="grid2">
+    <div class="tarjeta r" style="--d:.2s">
+      <p><b>Versión básica</b>: revisa <b>todas</b> las pendientes, una por una, cada vez.</p>
+      <p class="chico">Como buscar a la persona más chaparrita de una fila desordenada: tienes que ver a todos.</p>
+    </div>
+    <div class="tarjeta r" style="--d:.3s">
+      <p><b>Versión optimizada</b>: guarda las pendientes en un <b>montículo</b> (<i>heap</i>), una estructura que siempre deja la más cercana hasta arriba.</p>
+      <p class="chico">Como una fila del banco con turnos: el siguiente siempre está al frente.</p>
+    </div>
+  </div>
+  <div class="tarjeta r" style="--d:.4s;margin-top:12px;background:#fff;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center;padding:10px 18px">
+    <span style="font-size:14px;font-weight:800;color:var(--gris)">En notación O grande<br><span style="font-weight:500">V = estaciones, E = tramos</span></span>
+    <p style="font-size:22px;margin:0"><b style="color:var(--rojo)">Básica: O(V²)</b></p>
+    <p style="font-size:22px;margin:0"><b style="color:var(--ok)">Heap: O((V + E) log V)</b></p>
+  </div>
+  <div class="r" style="--d:.5s;margin-top:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><p style="margin:0"><b>Carrera</b> en una red de prueba de 4,000 estaciones (tiempos reales medidos, a escala)</p><button class="btn" id="bCarrera" type="button">Arrancar</button></div>
+    <div class="carril"><div class="tren" id="trenHeap" style="background:var(--ok)">Heap</div><div class="meta"></div><div class="tiempo" id="tHeap"></div></div>
+    <div class="carril"><div class="tren" id="trenBas" style="background:var(--rojo)">Básica</div><div class="meta"></div><div class="tiempo" id="tBas"></div></div>
+  </div>
+</section>
+
+<!-- 10 · DEMO -->
+<section class="slide" data-nombre="Demo en vivo" style="padding:16px 18px 74px">
+  <div class="demo" id="demoBox">
+    <div class="mapaCaja" id="mapaCaja"><svg id="mapaDemo" class="mapa"></svg>
+      <div class="reloj" id="relojDemo"></div>
+      <div class="mapaBtns"><button class="btn" id="bVerTodo" type="button">Ver toda la red</button><button class="btn" id="bAgrandar" type="button">⤢ Agrandar mapa</button></div>
+      <div class="miniRes" id="miniRes"></div>
+    </div>
+    <div class="panel">
+      <div><h2 style="font-size:28px;margin:0">Demo en vivo</h2><div class="chico" style="font-size:13.5px">Elige origen y destino (o haz clic en el mapa) y mira cómo el agua de Dijkstra corre por las vías hasta encontrar el destino. Rueda del mouse = zoom; arrastra para moverte.</div></div>
+      <div class="fila">
+        <div><label class="et" for="selO">Origen</label><select id="selO"></select></div>
+        <button class="btn sec" id="bCambiar" type="button" title="Intercambiar" aria-label="Intercambiar origen y destino" style="min-height:38px;padding:6px 10px">⇄</button>
+        <div><label class="et" for="selD">Destino</label><select id="selD"></select></div>
+      </div>
+      <div><label class="et" for="rPen">Minutos por cada transbordo: <span id="vPen">3</span></label><input type="range" id="rPen" min="0" max="10" step="1" value="3"></div>
+      <div style="display:flex;gap:6px"><button class="btn" id="bCalcular" type="button" style="flex:1">Calcular ruta</button><button class="btn sec" id="bRepetir" type="button">Repetir animación</button></div>
+      <div class="modo"><button class="btn on2" id="mElegir" type="button">Clic: elegir</button><button class="btn sec" id="mCerrar" type="button">Clic: cerrar estación</button><button class="btn sec" id="mAbrir" type="button">Abrir todas</button></div>
+      <div class="presets"><span class="chico" style="align-self:center;font-size:13px">Ejemplos:</span>
+        <button class="btn sec" data-p="1" type="button">Periférico Norte → Tetlán</button>
+        <button class="btn sec" data-p="2" type="button">Si transbordar fuera gratis</button>
+        <button class="btn sec" data-p="3" type="button">Cierran Juárez</button>
+        <button class="btn sec" data-p="4" type="button">Tetlán → Tlajomulco</button>
+        <button class="btn sec" data-p="5" type="button">Cierran Bicentenario</button></div>
+      <div class="estado" id="estado"></div>
+      <div class="resultado" id="resultado"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · CRÍTICAS -->
+<section class="slide" data-nombre="Estaciones críticas">
+  <h2 class="r">¿Qué pasa si cierran una estación?</h2>
+  <p class="bajada r" style="--d:.1s">Si una estación cierra, nadie puede pasar por ella. Cerramos cada una de las 118 estaciones, una por una, y volvimos a calcular <b>todos</b> los viajes posibles con Dijkstra.</p>
+  <div class="grid2" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:26px">
+    <div>
+      <div class="cifra r" style="--d:.2s;background:var(--rojo)">
+        <div style="font-size:15px;font-weight:700;opacity:.9">La más crítica</div>
+        <div class="n" style="font-size:44px">Bicentenario</div>
+        <div class="t">Es el único paso entre el resto de la ciudad y la Calzada sur con la Línea 4. Si cierra, <b id="imposiblesBic">4,032</b> viajes se vuelven <b>imposibles</b>: por ejemplo, de Tetlán ya no se puede llegar a Tlajomulco.</div>
+      </div>
+      <div class="tarjeta r" style="--d:.4s;margin-top:12px"><p><b>Mi Macro hizo la red más resistente.</b> Antes de agregarla, cerrar Juárez dejaba 748 viajes imposibles. Ahora son 0: siempre hay otra forma de llegar, aunque tardes más.</p></div>
+    </div>
+    <div class="r" style="--d:.3s">
+      <p style="margin:0 0 6px"><b>Cierres que no dejan a nadie incomunicado, pero alargan los viajes</b></p>
+      <div style="display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:10px;font-size:12.5px;color:var(--gris);font-weight:700"><span>Estación cerrada</span><span>Viajes que se alargan</span><span style="text-align:right">Minutos de más (promedio)</span></div>
+      <div id="barrasCriticas"></div>
+      <button class="btn r" style="--d:.55s;margin-top:10px" id="bIrDemo" type="button">Ver "Cierran Juárez" en la demo</button>
+    </div>
+  </div>
+</section>
+
+<!-- 12 · PRUEBAS -->
+<section class="slide" data-nombre="Pruebas">
+  <h2 class="r">¿Cómo sabemos que no se equivoca?</h2>
+  <p class="bajada r" style="--d:.1s">Que se vea bien no basta. Lo pusimos a prueba como un examen con las respuestas ya conocidas.</p>
+  <div class="grid2" style="grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)">
+    <ul class="check">
+      <li class="r" style="--d:.2s"><b>52 pruebas automáticas</b> que se corren con un solo comando y se califican solas. Todas pasan.</li>
+      <li class="r" style="--d:.32s"><b>Doble revisión:</b> comparamos nuestras respuestas con otros dos métodos de confianza (Bellman-Ford y la biblioteca NetworkX), como revisar un examen con dos calculadoras distintas.</li>
+      <li class="r" style="--d:.44s"><b>Todas las combinaciones:</b> calculamos las 13,924 parejas de origen y destino de la red.</li>
+      <li class="r" style="--d:.56s"><b>Casos tramposos:</b> ir a la misma estación de donde sales, escribir una estación que no existe, un viaje sin ruta posible.</li>
+      <li class="r" style="--d:.68s"><b>Datos con errores:</b> tiempos negativos o archivos incompletos se rechazan con un mensaje claro.</li>
+    </ul>
+    <div class="cifra r" style="--d:.4s;background:var(--mor);display:flex;flex-direction:column;justify-content:center;padding:26px">
+      <div class="n" style="font-size:96px" data-cuenta="0">0</div>
+      <div class="t" style="font-size:21px">diferencias entre nuestras dos versiones y los métodos de referencia</div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 · VELOCIDAD -->
+<section class="slide" data-nombre="Velocidad">
+  <h2 class="r">Mientras más grande la red, más importa la optimización</h2>
+  <p class="bajada r" style="--d:.1s">Tiempo para calcular las rutas desde una estación hacia todas las demás, en redes de prueba de 50 a 4,000 estaciones.</p>
+  <div class="grid2" style="grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr)">
+    <div class="tarjeta r" style="--d:.2s;padding:0;height:420px;position:relative;background:#fff"><svg id="graficaRend" style="position:absolute;inset:0;width:100%;height:100%"></svg></div>
+    <div>
+      <div class="cifra r" style="--d:.35s;background:var(--ok)"><div class="n" id="xVeces">35×</div><div class="t">más rápida la versión con heap con 4,000 estaciones</div></div>
+      <p class="r" style="--d:.5s;font-size:18px;margin-top:14px">La básica crece al <b>cuadrado</b>: el doble de estaciones, cuatro veces más tiempo. La optimizada crece casi en <b>línea recta</b>.</p>
+      <div class="tarjeta r" style="--d:.6s;margin-top:10px;padding:10px 14px"><p style="font-size:15px"><b>La teoría se cumple.</b> Si el tiempo crece como V<sup>k</sup>, medimos k:</p><p style="font-size:15px;margin-top:4px">Básica: esperado 2 → medido <b>1.96</b><br>Heap: esperado ≈ 1 → medido <b>1.18</b></p></div>
+      <p class="chico r" style="--d:.7s;font-size:13.5px;margin-top:8px">Con las 118 estaciones reales, las dos responden en menos de un milisegundo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 14 · CONCLUSIONES -->
+<section class="slide" data-nombre="Conclusiones">
+  <h2 class="r">Conclusiones</h2>
+  <div class="grid2" style="margin-top:14px">
+    <ul class="check">
+      <li class="r" style="--d:.15s">Dijkstra encuentra la ruta más rápida y dice qué líneas tomar y dónde transbordar, combinando tren y Mi Macro</li>
+      <li class="r" style="--d:.3s">Elegir bien cómo guardar los datos (el heap) lo hace mucho más rápido</li>
+      <li class="r" style="--d:.45s">Modelar bien el problema importa tanto como el algoritmo: con el mismo código manejamos transbordos y estaciones cerradas</li>
+    </ul>
+    <div>
+      <div class="tarjeta r" style="--d:.4s"><p><b>Limitaciones</b></p><p style="font-size:17px">Los minutos son estimados; no considera esperas en el andén, horarios ni tráfico. La conexión planeada de Mi Macro Periférico con la Línea 4 todavía no está en el modelo.</p></div>
+      <div class="tarjeta r" style="--d:.55s;margin-top:12px"><p><b>Siguiente paso</b></p><p style="font-size:17px">Usar tiempos reales (el gobierno publica datos abiertos de rutas en formato GTFS) y agregar camiones y tramos a pie.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 · GRACIAS -->
+<section class="slide campo" data-nombre="Preguntas">
+  <div class="portada">
+    <div style="display:flex;flex-direction:column;justify-content:center">
+      <h1 class="r" style="font-size:72px">¡Gracias!</h1>
+      <p class="r" style="--d:.15s;font-size:26px;color:#e9e2ff;margin:14px 0 0">¿Preguntas? También podemos calcular en vivo la ruta que ustedes quieran.</p>
+      <div class="equipo r" style="--d:.3s"><span class="coord">Jonathan</span><span>Paulina</span><span>Eduardo</span><span>Yaneli</span></div>
+      <button class="btn r" id="bVolverDemo" style="--d:.45s;margin-top:26px;align-self:flex-start;background:#fff;color:var(--mor)" type="button">Abrir la demo</button>
+    </div>
+    <div style="position:relative"><svg id="mapaFinal" class="mapa" style="position:absolute;inset:0;width:100%;height:100%"></svg></div>
+  </div>
+</section>
+
+<div id="viaje"><span id="marca">Mi Tren · Dijkstra</span><svg id="lineaViaje"></svg><span id="contador"></span></div>
+</div></div>
+
+<script>
+// Motor de la demo en vivo: traducción a JavaScript de src/algoritmo.py y src/red.py
+// (la implementación oficial del proyecto es la de Python; esta copia solo sirve
+// para que la presentación sea interactiva en el navegador).
+
+// ---------- Montículo binario mínimo (equivalente a heapq) ----------
+class Monticulo {
+  constructor() { this.a = []; }
+  get size() { return this.a.length; }
+  menor(i, j) { const x = this.a[i], y = this.a[j]; return x[0] < y[0] || (x[0] === y[0] && x[1] < y[1]); }
+  push(e) {
+    const a = this.a; a.push(e); let i = a.length - 1;
+    while (i > 0) { const p = (i - 1) >> 1; if (!this.menor(i, p)) break; [a[i], a[p]] = [a[p], a[i]]; i = p; }
+  }
+  pop() {
+    const a = this.a, top = a[0], last = a.pop();
+    if (a.length) {
+      a[0] = last; let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1; let m = i;
+        if (l < a.length && this.menor(l, m)) m = l;
+        if (r < a.length && this.menor(r, m)) m = r;
+        if (m === i) break; [a[i], a[m]] = [a[m], a[i]]; i = m;
+      }
+    }
+    return top;
+  }
+}
+
+// ---------- Dijkstra con heap (núcleo) ----------
+// grafo: Map<nodo, Map<vecino, peso>>; registra en `pasos` cada nodo fijado.
+function dijkstraHeap(grafo, origen, destino, pasos) {
+  const dist = new Map([[origen, 0]]), previo = new Map([[origen, null]]), vis = new Set();
+  const cola = new Monticulo(); let orden = 0;
+  cola.push([0, orden++, origen]);
+  while (cola.size) {
+    const [d, , u] = cola.pop();
+    if (vis.has(u)) continue;
+    vis.add(u);
+    if (pasos) pasos.push([u, d]);
+    if (u === destino) break;
+    for (const [v, w] of grafo.get(u) || []) {
+      const nd = d + w;
+      if (nd < (dist.has(v) ? dist.get(v) : Infinity)) { dist.set(v, nd); previo.set(v, u); cola.push([nd, orden++, v]); }
+    }
+  }
+  if (!dist.has(destino)) return { costo: Infinity, ruta: [] };
+  const ruta = []; for (let x = destino; x !== null; x = previo.get(x)) ruta.push(x);
+  return { costo: dist.get(destino), ruta: ruta.reverse() };
+}
+
+// ---------- Modelo estación-línea ----------
+const SEP = "|";
+const clave = (est, lin) => est + SEP + lin;
+const separar = k => k.split(SEP);
+
+function crearRed(datos) {
+  const lineasDe = new Map();
+  for (const [lin, ests] of Object.entries(datos.lineas))
+    for (const e of ests) { if (!lineasDe.has(e)) lineasDe.set(e, []); lineasDe.get(e).push(lin); }
+  return { datos, lineasDe };
+}
+
+function grafoPorLinea(red, penalizacion, cerradas) {
+  const g = new Map(), ok = e => !cerradas.has(e);
+  const arista = (a, b, w) => {
+    if (!g.has(a)) g.set(a, new Map());
+    const m = g.get(a); m.set(b, Math.min(w, m.has(b) ? m.get(b) : Infinity));
+  };
+  for (const [e, ls] of red.lineasDe) if (ok(e)) for (const l of ls) g.set(clave(e, l), new Map());
+  for (const [a, b, w, l] of red.datos.tramos) if (ok(a) && ok(b)) { arista(clave(a, l), clave(b, l), w); arista(clave(b, l), clave(a, l), w); }
+  for (const [ea, la, eb, lb, cam] of red.datos.transbordos) if (ok(ea) && ok(eb)) {
+    arista(clave(ea, la), clave(eb, lb), cam + penalizacion); arista(clave(eb, lb), clave(ea, la), cam + penalizacion);
+  }
+  return g;
+}
+
+// Devuelve {existe, costo, nodos:[[est,lin]], segmentos, transbordos, enTren, enTransbordo, pasos}
+function calcularRuta(red, origen, destino, penalizacion = 3, cerradas = new Set()) {
+  if (cerradas.has(origen) || cerradas.has(destino)) throw new Error("El origen o el destino está cerrado");
+  const g = grafoPorLinea(red, penalizacion, cerradas);
+  const INI = "__INICIO__", FIN = "__FIN__";
+  g.set(INI, new Map(red.lineasDe.get(origen).map(l => [clave(origen, l), 0])));
+  g.set(FIN, new Map());
+  for (const l of red.lineasDe.get(destino)) g.get(clave(destino, l)).set(FIN, 0);
+  const pasos = [];
+  const { costo, ruta } = dijkstraHeap(g, INI, FIN, pasos);
+  const r = { existe: costo !== Infinity, costo, nodos: [], segmentos: [], transbordos: [], enTren: 0, enTransbordo: 0,
+              pasos: pasos.filter(([n]) => n !== INI && n !== FIN).map(([n, d]) => [...separar(n), d]) };
+  if (!r.existe) return r;
+  const nodos = ruta.slice(1, -1); r.nodos = nodos.map(separar);
+  let seg = { linea: r.nodos[0][1], estaciones: [r.nodos[0][0]], minutos: 0 };
+  for (let i = 1; i < nodos.length; i++) {
+    const w = g.get(nodos[i - 1]).get(nodos[i]), [ea, la] = r.nodos[i - 1], [eb, lb] = r.nodos[i];
+    if (la === lb) { seg.estaciones.push(eb); seg.minutos += w; r.enTren += w; }
+    else { r.segmentos.push(seg); r.transbordos.push([ea, la, eb, lb]); r.enTransbordo += w; seg = { linea: lb, estaciones: [eb], minutos: 0 }; }
+  }
+  r.segmentos.push(seg);
+  return r;
+}
+
+// ---------- Paso a paso para el grafo de ejemplo (eventos para animar) ----------
+function* dijkstraEventos(grafo, origen, destino = null) {
+  const dist = {}, previo = {}, fijo = {};
+  for (const n of Object.keys(grafo)) { dist[n] = Infinity; previo[n] = null; }
+  dist[origen] = 0;
+  const cola = new Monticulo(); let orden = 0; cola.push([0, orden++, origen]);
+  yield { tipo: "inicio", dist: { ...dist }, cola: [[0, origen]] };
+  while (cola.size) {
+    const [d, , u] = cola.pop();
+    if (fijo[u]) { yield { tipo: "descartar", nodo: u, d, dist: { ...dist }, previo: { ...previo }, cola: cola.a.map(x => [x[0], x[2]]) }; continue; }
+    fijo[u] = true;
+    yield { tipo: "fijar", nodo: u, d, dist: { ...dist }, previo: { ...previo }, cola: cola.a.map(x => [x[0], x[2]]) };
+    if (u === destino) break;                       // parada temprana: el destino ya es seguro
+    for (const [v, w] of Object.entries(grafo[u])) {
+      if (fijo[v]) continue;
+      const mejora = d + w < dist[v];
+      if (mejora) { dist[v] = d + w; previo[v] = u; cola.push([dist[v], orden++, v]); }
+      yield { tipo: "relajar", desde: u, hacia: v, peso: w, mejora, dist: { ...dist }, previo: { ...previo }, cola: cola.a.map(x => [x[0], x[2]]) };
+    }
+  }
+  yield { tipo: "fin", dist: { ...dist }, previo: { ...previo }, cola: cola.a.map(x => [x[0], x[2]]) };
+}
+
+if (typeof module !== "undefined") module.exports = { Monticulo, dijkstraHeap, crearRed, calcularRuta, dijkstraEventos };
+
+</script>
+<script>
+{
+const DATOS = {"lineas": {"L1": ["Auditorio", "Periférico Norte", "Dermatológico", "Atemajac", "División del Norte", "Ávila Camacho", "Mezquitán", "Refugio", "Juárez", "Mexicaltzingo", "Washington", "Santa Filomena", "Unidad Deportiva", "Urdaneta", "18 de Marzo", "Isla Raza", "Patria", "España", "Santuario Mártires de Cristo Rey", "Periférico Sur"], "L2": ["Juárez", "Plaza Universidad", "San Juan de Dios", "Belisario Domínguez", "Oblatos", "Cristóbal de Oñate", "San Andrés", "San Jacinto", "La Aurora", "Tetlán"], "L3": ["Arcos de Zapopan", "Periférico Belenes", "Mercado del Mar", "Zapopan Centro", "Plaza Patria", "Circunvalación Country", "Ávila Camacho", "La Normal", "Santuario", "Guadalajara Centro", "Independencia", "Plaza de la Bandera", "CUCEI", "Revolución", "Río Nilo", "Tlaquepaque Centro", "Lázaro Cárdenas", "Central de Autobuses"], "L4": ["Las Juntas", "Jalisco 200 Años", "Real del Valle", "Concepción del Valle", "El Cuervo", "Lomas del Sur", "CUTlajo", "Tlajomulco Centro"], "MC": ["Mirador", "Huentitán", "Zoológico", "Independencia Norte", "San Patricio", "Igualdad", "Monumental", "Monte Olivete", "Circunvalación", "Ciencias de la Salud", "Juan Álvarez", "Alameda", "San Juan de Dios", "Bicentenario", "La Paz", "Niños Héroes", "Agua Azul", "Ciprés", "Héroes de Nacozari", "Lázaro Cárdenas (Calzada)", "El Dean", "Zona Industrial", "López de Legazpi", "Clemente Orozco", "Artes Plásticas", "Esculturas", "Fray Angélico"], "MP": ["Barranca de Huentitán", "Zoológico Guadalajara", "Independencia Norte", "Lomas del Paraíso", "Rancho Nuevo", "La Experiencia", "El Batán", "Periférico Norte", "La Cantera", "Tabachines", "Constitución", "Centro Cultural Universitario", "San Isidro", "Periférico Belenes", "La Tuzanía", "Santa Margarita", "Acueducto", "5 de Mayo", "San Juan de Ocotán", "Vallarta", "Estadio Chivas", "Ciudad Judicial", "Ciudad Granja", "Parque Metropolitano", "Chapalita Inn", "El Colli", "Felipe Ruvalcaba", "Miramar", "Mariano Otero", "El Briseño", "Agrícola", "López Mateos", "ITESO", "Terminal Sur de Autobuses", "Periférico Sur", "San Sebastianito", "8 de Julio", "Toluquilla", "Adolf Horn", "Artesanos", "Las Pintas", "Carretera a Chapala"]}, "nombres": {"L1": "Línea 1", "L2": "Línea 2", "L3": "Línea 3", "L4": "Línea 4", "MC": "Mi Macro Calzada", "MP": "Mi Macro Periférico"}, "tramos": [["Auditorio", "Periférico Norte", 3.0, "L1"], ["Periférico Norte", "Dermatológico", 2.0, "L1"], ["Dermatológico", "Atemajac", 3.0, "L1"], ["Atemajac", "División del Norte", 2.0, "L1"], ["División del Norte", "Ávila Camacho", 3.0, "L1"], ["Ávila Camacho", "Mezquitán", 2.0, "L1"], ["Mezquitán", "Refugio", 2.0, "L1"], ["Refugio", "Juárez", 3.0, "L1"], ["Juárez", "Mexicaltzingo", 3.0, "L1"], ["Mexicaltzingo", "Washington", 2.0, "L1"], ["Washington", "Santa Filomena", 2.0, "L1"], ["Santa Filomena", "Unidad Deportiva", 3.0, "L1"], ["Unidad Deportiva", "Urdaneta", 2.0, "L1"], ["Urdaneta", "18 de Marzo", 3.0, "L1"], ["18 de Marzo", "Isla Raza", 2.0, "L1"], ["Isla Raza", "Patria", 2.0, "L1"], ["Patria", "España", 3.0, "L1"], ["España", "Santuario Mártires de Cristo Rey", 2.0, "L1"], ["Santuario Mártires de Cristo Rey", "Periférico Sur", 3.0, "L1"], ["Juárez", "Plaza Universidad", 3.0, "L2"], ["Plaza Universidad", "San Juan de Dios", 2.0, "L2"], ["San Juan de Dios", "Belisario Domínguez", 3.0, "L2"], ["Belisario Domínguez", "Oblatos", 2.0, "L2"], ["Oblatos", "Cristóbal de Oñate", 3.0, "L2"], ["Cristóbal de Oñate", "San Andrés", 2.0, "L2"], ["San Andrés", "San Jacinto", 3.0, "L2"], ["San Jacinto", "La Aurora", 2.0, "L2"], ["La Aurora", "Tetlán", 3.0, "L2"], ["Arcos de Zapopan", "Periférico Belenes", 2.0, "L3"], ["Periférico Belenes", "Mercado del Mar", 3.0, "L3"], ["Mercado del Mar", "Zapopan Centro", 2.0, "L3"], ["Zapopan Centro", "Plaza Patria", 3.0, "L3"], ["Plaza Patria", "Circunvalación Country", 2.0, "L3"], ["Circunvalación Country", "Ávila Camacho", 3.0, "L3"], ["Ávila Camacho", "La Normal", 2.0, "L3"], ["La Normal", "Santuario", 2.0, "L3"], ["Santuario", "Guadalajara Centro", 3.0, "L3"], ["Guadalajara Centro", "Independencia", 2.0, "L3"], ["Independencia", "Plaza de la Bandera", 3.0, "L3"], ["Plaza de la Bandera", "CUCEI", 2.0, "L3"], ["CUCEI", "Revolución", 3.0, "L3"], ["Revolución", "Río Nilo", 2.0, "L3"], ["Río Nilo", "Tlaquepaque Centro", 3.0, "L3"], ["Tlaquepaque Centro", "Lázaro Cárdenas", 2.0, "L3"], ["Lázaro Cárdenas", "Central de Autobuses", 3.0, "L3"], ["Las Juntas", "Jalisco 200 Años", 5.0, "L4"], ["Jalisco 200 Años", "Real del Valle", 5.0, "L4"], ["Real del Valle", "Concepción del Valle", 5.0, "L4"], ["Concepción del Valle", "El Cuervo", 5.0, "L4"], ["El Cuervo", "Lomas del Sur", 5.0, "L4"], ["Lomas del Sur", "CUTlajo", 5.0, "L4"], ["CUTlajo", "Tlajomulco Centro", 5.0, "L4"], ["Mirador", "Huentitán", 2.0, "MC"], ["Huentitán", "Zoológico", 2.0, "MC"], ["Zoológico", "Independencia Norte", 2.0, "MC"], ["Independencia Norte", "San Patricio", 2.0, "MC"], ["San Patricio", "Igualdad", 2.0, "MC"], ["Igualdad", "Monumental", 2.0, "MC"], ["Monumental", "Monte Olivete", 2.0, "MC"], ["Monte Olivete", "Circunvalación", 2.0, "MC"], ["Circunvalación", "Ciencias de la Salud", 2.0, "MC"], ["Ciencias de la Salud", "Juan Álvarez", 2.0, "MC"], ["Juan Álvarez", "Alameda", 2.0, "MC"], ["Alameda", "San Juan de Dios", 2.0, "MC"], ["San Juan de Dios", "Bicentenario", 2.0, "MC"], ["Bicentenario", "La Paz", 2.0, "MC"], ["La Paz", "Niños Héroes", 2.0, "MC"], ["Niños Héroes", "Agua Azul", 2.0, "MC"], ["Agua Azul", "Ciprés", 2.0, "MC"], ["Ciprés", "Héroes de Nacozari", 2.0, "MC"], ["Héroes de Nacozari", "Lázaro Cárdenas (Calzada)", 2.0, "MC"], ["Lázaro Cárdenas (Calzada)", "El Dean", 2.0, "MC"], ["El Dean", "Zona Industrial", 2.0, "MC"], ["Zona Industrial", "López de Legazpi", 2.0, "MC"], ["López de Legazpi", "Clemente Orozco", 2.0, "MC"], ["Clemente Orozco", "Artes Plásticas", 2.0, "MC"], ["Artes Plásticas", "Esculturas", 2.0, "MC"], ["Esculturas", "Fray Angélico", 2.0, "MC"], ["Barranca de Huentitán", "Zoológico Guadalajara", 2.0, "MP"], ["Zoológico Guadalajara", "Independencia Norte", 2.0, "MP"], ["Independencia Norte", "Lomas del Paraíso", 2.0, "MP"], ["Lomas del Paraíso", "Rancho Nuevo", 2.0, "MP"], ["Rancho Nuevo", "La Experiencia", 2.0, "MP"], ["La Experiencia", "El Batán", 2.0, "MP"], ["El Batán", "Periférico Norte", 2.0, "MP"], ["Periférico Norte", "La Cantera", 2.0, "MP"], ["La Cantera", "Tabachines", 2.0, "MP"], ["Tabachines", "Constitución", 2.0, "MP"], ["Constitución", "Centro Cultural Universitario", 2.0, "MP"], ["Centro Cultural Universitario", "San Isidro", 2.0, "MP"], ["San Isidro", "Periférico Belenes", 2.0, "MP"], ["Periférico Belenes", "La Tuzanía", 2.0, "MP"], ["La Tuzanía", "Santa Margarita", 2.0, "MP"], ["Santa Margarita", "Acueducto", 2.0, "MP"], ["Acueducto", "5 de Mayo", 2.0, "MP"], ["5 de Mayo", "San Juan de Ocotán", 2.0, "MP"], ["San Juan de Ocotán", "Vallarta", 2.0, "MP"], ["Vallarta", "Estadio Chivas", 2.0, "MP"], ["Estadio Chivas", "Ciudad Judicial", 2.0, "MP"], ["Ciudad Judicial", "Ciudad Granja", 2.0, "MP"], ["Ciudad Granja", "Parque Metropolitano", 2.0, "MP"], ["Parque Metropolitano", "Chapalita Inn", 2.0, "MP"], ["Chapalita Inn", "El Colli", 2.0, "MP"], ["El Colli", "Felipe Ruvalcaba", 2.0, "MP"], ["Felipe Ruvalcaba", "Miramar", 2.0, "MP"], ["Miramar", "Mariano Otero", 2.0, "MP"], ["Mariano Otero", "El Briseño", 2.0, "MP"], ["El Briseño", "Agrícola", 2.0, "MP"], ["Agrícola", "López Mateos", 2.0, "MP"], ["López Mateos", "ITESO", 2.0, "MP"], ["ITESO", "Terminal Sur de Autobuses", 2.0, "MP"], ["Terminal Sur de Autobuses", "Periférico Sur", 2.0, "MP"], ["Periférico Sur", "San Sebastianito", 2.0, "MP"], ["San Sebastianito", "8 de Julio", 2.0, "MP"], ["8 de Julio", "Toluquilla", 2.0, "MP"], ["Toluquilla", "Adolf Horn", 2.0, "MP"], ["Adolf Horn", "Artesanos", 2.0, "MP"], ["Artesanos", "Las Pintas", 2.0, "MP"], ["Las Pintas", "Carretera a Chapala", 2.0, "MP"]], "transbordos": [["Juárez", "L1", "Juárez", "L2", 0.0], ["Ávila Camacho", "L1", "Ávila Camacho", "L3", 0.0], ["Plaza Universidad", "L2", "Guadalajara Centro", "L3", 4.0], ["San Juan de Dios", "L2", "San Juan de Dios", "MC", 0.0], ["Bicentenario", "MC", "Independencia", "L3", 3.0], ["Fray Angélico", "MC", "Las Juntas", "L4", 5.0], ["Independencia Norte", "MC", "Independencia Norte", "MP", 0.0], ["Periférico Norte", "L1", "Periférico Norte", "MP", 0.0], ["Periférico Belenes", "L3", "Periférico Belenes", "MP", 0.0], ["Periférico Sur", "L1", "Periférico Sur", "MP", 0.0]], "pos": {"Auditorio": [0.0, -0.0], "Periférico Norte": [0.0, -1.0], "Dermatológico": [0.0, -2.0], "Atemajac": [0.0, -3.0], "División del Norte": [0.0, -4.0], "Ávila Camacho": [0.0, -5.0], "Mezquitán": [0.0, -6.0], "Refugio": [0.0, -7.0], "Juárez": [0.0, -8.0], "Mexicaltzingo": [0.0, -9.0], "Washington": [0.0, -10.0], "Santa Filomena": [0.0, -11.0], "Unidad Deportiva": [0.0, -12.0], "Urdaneta": [0.0, -13.0], "18 de Marzo": [0.0, -14.0], "Isla Raza": [0.0, -15.0], "Patria": [0.0, -16.0], "España": [0.0, -17.0], "Santuario Mártires de Cristo Rey": [0.0, -18.0], "Periférico Sur": [0.0, -19.0], "Plaza Universidad": [1.5, -8.0], "San Juan de Dios": [3.0, -8.0], "Belisario Domínguez": [4.5, -8.0], "Oblatos": [6.0, -8.0], "Cristóbal de Oñate": [7.5, -8.0], "San Andrés": [9.0, -8.0], "San Jacinto": [10.5, -8.0], "La Aurora": [12.0, -8.0], "Tetlán": [13.5, -8.0], "Arcos de Zapopan": [-6.9, -1.4], "Periférico Belenes": [-5.75, -2.0], "Mercado del Mar": [-4.6, -2.6], "Zapopan Centro": [-3.45, -3.2], "Plaza Patria": [-2.3, -3.8], "Circunvalación Country": [-1.15, -4.4], "La Normal": [0.6, -5.8], "Santuario": [1.2, -6.6], "Guadalajara Centro": [1.9, -7.4], "Independencia": [2.5, -8.45], "Plaza de la Bandera": [3.1, -9.5], "CUCEI": [3.7, -10.55], "Revolución": [4.3, -11.6], "Río Nilo": [4.9, -12.65], "Tlaquepaque Centro": [5.5, -13.7], "Lázaro Cárdenas": [6.1, -14.75], "Central de Autobuses": [6.7, -15.8], "Las Juntas": [3.2, -16.8], "Jalisco 200 Años": [3.08, -17.85], "Real del Valle": [2.96, -18.9], "Concepción del Valle": [2.84, -19.95], "El Cuervo": [2.72, -21.0], "Lomas del Sur": [2.6, -22.05], "CUTlajo": [2.48, -23.1], "Tlajomulco Centro": [2.36, -24.15], "Mirador": [3.0, 2.8], "Huentitán": [3.0, 1.9], "Zoológico": [3.0, 1.0], "Independencia Norte": [3.0, 0.1], "San Patricio": [3.0, -0.8], "Igualdad": [3.0, -1.7], "Monumental": [3.0, -2.6], "Monte Olivete": [3.0, -3.5], "Circunvalación": [3.0, -4.4], "Ciencias de la Salud": [3.0, -5.3], "Juan Álvarez": [3.0, -6.2], "Alameda": [3.0, -7.1], "Bicentenario": [3.0, -8.571], "La Paz": [2.4, -9.3], "Niños Héroes": [2.4, -9.858], "Agua Azul": [2.4, -10.417], "Ciprés": [2.4, -10.975], "Héroes de Nacozari": [2.4, -11.533], "Lázaro Cárdenas (Calzada)": [2.4, -12.092], "El Dean": [2.4, -12.65], "Zona Industrial": [2.4, -13.208], "López de Legazpi": [2.4, -13.767], "Clemente Orozco": [2.4, -14.325], "Artes Plásticas": [2.4, -14.883], "Esculturas": [2.4, -15.442], "Fray Angélico": [2.4, -16.0], "Barranca de Huentitán": [4.6, 0.9], "Zoológico Guadalajara": [3.8, 0.5], "Lomas del Paraíso": [2.4, -0.12], "Rancho Nuevo": [1.8, -0.34], "La Experiencia": [1.2, -0.56], "El Batán": [0.6, -0.78], "La Cantera": [-0.9, 0.9], "Tabachines": [-2.0, 1.1], "Constitución": [-3.1, 1.1], "Centro Cultural Universitario": [-4.2, 0.9], "San Isidro": [-5.2, 0.0], "La Tuzanía": [-6.6, -2.6], "Santa Margarita": [-7.6, -3.3], "Acueducto": [-8.5, -4.2], "5 de Mayo": [-8.5, -5.087], "San Juan de Ocotán": [-8.5, -5.973], "Vallarta": [-8.5, -6.86], "Estadio Chivas": [-8.5, -7.747], "Ciudad Judicial": [-8.5, -8.633], "Ciudad Granja": [-8.5, -9.52], "Parque Metropolitano": [-8.5, -10.407], "Chapalita Inn": [-8.5, -11.293], "El Colli": [-8.5, -12.18], "Felipe Ruvalcaba": [-8.5, -13.067], "Miramar": [-8.5, -13.953], "Mariano Otero": [-8.5, -14.84], "El Briseño": [-8.5, -15.727], "Agrícola": [-8.5, -16.613], "López Mateos": [-8.5, -17.5], "ITESO": [-6.6, -18.6], "Terminal Sur de Autobuses": [-3.3, -19.0], "San Sebastianito": [1.0, -19.0], "8 de Julio": [2.6, -18.8], "Toluquilla": [4.2, -18.6], "Adolf Horn": [5.8, -18.4], "Artesanos": [7.4, -18.2], "Las Pintas": [9.0, -18.0], "Carretera a Chapala": [10.6, -17.8]}, "rendimiento": [{"tipo": "disperso", "n": 50, "aristas": 97, "metodo": "heap", "mediana_ms": 0.033}, {"tipo": "disperso", "n": 50, "aristas": 97, "metodo": "basico", "mediana_ms": 0.0582}, {"tipo": "disperso", "n": 100, "aristas": 199, "metodo": "heap", "mediana_ms": 0.071}, {"tipo": "disperso", "n": 100, "aristas": 199, "metodo": "basico", "mediana_ms": 0.1745}, {"tipo": "disperso", "n": 250, "aristas": 495, "metodo": "heap", "mediana_ms": 0.1913}, {"tipo": "disperso", "n": 250, "aristas": 495, "metodo": "basico", "mediana_ms": 0.8358}, {"tipo": "disperso", "n": 500, "aristas": 994, "metodo": "heap", "mediana_ms": 0.5222}, {"tipo": "disperso", "n": 500, "aristas": 994, "metodo": "basico", "mediana_ms": 3.0957}, {"tipo": "disperso", "n": 1000, "aristas": 1995, "metodo": "heap", "mediana_ms": 1.0123}, {"tipo": "disperso", "n": 1000, "aristas": 1995, "metodo": "basico", "mediana_ms": 11.8896}, {"tipo": "disperso", "n": 2000, "aristas": 3994, "metodo": "heap", "mediana_ms": 2.2118}, {"tipo": "disperso", "n": 2000, "aristas": 3994, "metodo": "basico", "mediana_ms": 46.2502}, {"tipo": "disperso", "n": 4000, "aristas": 7995, "metodo": "heap", "mediana_ms": 5.486}, {"tipo": "disperso", "n": 4000, "aristas": 7995, "metodo": "basico", "mediana_ms": 191.5893}, {"tipo": "denso", "n": 50, "aristas": 650, "metodo": "heap", "mediana_ms": 0.1001}, {"tipo": "denso", "n": 50, "aristas": 650, "metodo": "basico", "mediana_ms": 0.1177}, {"tipo": "denso", "n": 100, "aristas": 2596, "metodo": "heap", "mediana_ms": 0.3407}, {"tipo": "denso", "n": 100, "aristas": 2596, "metodo": "basico", "mediana_ms": 0.3908}, {"tipo": "denso", "n": 200, "aristas": 10185, "metodo": "heap", "mediana_ms": 1.1945}, {"tipo": "denso", "n": 200, "aristas": 10185, "metodo": "basico", "mediana_ms": 1.4921}, {"tipo": "denso", "n": 400, "aristas": 40325, "metodo": "heap", "mediana_ms": 4.796}, {"tipo": "denso", "n": 400, "aristas": 40325, "metodo": "basico", "mediana_ms": 6.3192}, {"tipo": "denso", "n": 800, "aristas": 160943, "metodo": "heap", "mediana_ms": 18.6068}, {"tipo": "denso", "n": 800, "aristas": 160943, "metodo": "basico", "mediana_ms": 25.3306}], "criticas": [{"estacion": "Bicentenario", "lineas": "MC", "pares_desconectados": 4032, "minutos_extra": 1790.0, "viajes_con_rodeo": 446, "rodeo_promedio": 4.0}, {"estacion": "La Paz", "lineas": "MC", "pares_desconectados": 3880, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Niños Héroes", "lineas": "MC", "pares_desconectados": 3724, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Agua Azul", "lineas": "MC", "pares_desconectados": 3564, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Ciprés", "lineas": "MC", "pares_desconectados": 3400, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Héroes de Nacozari", "lineas": "MC", "pares_desconectados": 3232, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Lázaro Cárdenas (Calzada)", "lineas": "MC", "pares_desconectados": 3060, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "El Dean", "lineas": "MC", "pares_desconectados": 2884, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Zona Industrial", "lineas": "MC", "pares_desconectados": 2704, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "López de Legazpi", "lineas": "MC", "pares_desconectados": 2520, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Clemente Orozco", "lineas": "MC", "pares_desconectados": 2332, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Artes Plásticas", "lineas": "MC", "pares_desconectados": 2140, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Esculturas", "lineas": "MC", "pares_desconectados": 1944, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Fray Angélico", "lineas": "MC", "pares_desconectados": 1744, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "San Juan de Dios", "lineas": "L2/MC", "pares_desconectados": 1540, "minutos_extra": 48202.0, "viajes_con_rodeo": 3134, "rodeo_promedio": 15.4}, {"estacion": "Periférico Sur", "lineas": "L1/MP", "pares_desconectados": 1540, "minutos_extra": 20550.0, "viajes_con_rodeo": 1050, "rodeo_promedio": 19.6}, {"estacion": "Independencia", "lineas": "L3", "pares_desconectados": 1540, "minutos_extra": 7450.0, "viajes_con_rodeo": 1642, "rodeo_promedio": 4.5}, {"estacion": "Las Juntas", "lineas": "L4", "pares_desconectados": 1540, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Belisario Domínguez", "lineas": "L2", "pares_desconectados": 1332, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Jalisco 200 Años", "lineas": "L4", "pares_desconectados": 1332, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Plaza de la Bandera", "lineas": "L3", "pares_desconectados": 1332, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "San Sebastianito", "lineas": "MP", "pares_desconectados": 1332, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Independencia Norte", "lineas": "MC/MP", "pares_desconectados": 1132, "minutos_extra": 7854.0, "viajes_con_rodeo": 656, "rodeo_promedio": 12.0}, {"estacion": "8 de Julio", "lineas": "MP", "pares_desconectados": 1120, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "CUCEI", "lineas": "L3", "pares_desconectados": 1120, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Oblatos", "lineas": "L2", "pares_desconectados": 1120, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Real del Valle", "lineas": "L4", "pares_desconectados": 1120, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Concepción del Valle", "lineas": "L4", "pares_desconectados": 904, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Cristóbal de Oñate", "lineas": "L2", "pares_desconectados": 904, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Revolución", "lineas": "L3", "pares_desconectados": 904, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Toluquilla", "lineas": "MP", "pares_desconectados": 904, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Adolf Horn", "lineas": "MP", "pares_desconectados": 684, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "El Cuervo", "lineas": "L4", "pares_desconectados": 684, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Río Nilo", "lineas": "L3", "pares_desconectados": 684, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "San Andrés", "lineas": "L2", "pares_desconectados": 684, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Artesanos", "lineas": "MP", "pares_desconectados": 460, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Lomas del Sur", "lineas": "L4", "pares_desconectados": 460, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "San Jacinto", "lineas": "L2", "pares_desconectados": 460, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Tlaquepaque Centro", "lineas": "L3", "pares_desconectados": 460, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Zoológico", "lineas": "MC", "pares_desconectados": 460, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Periférico Belenes", "lineas": "L3/MP", "pares_desconectados": 232, "minutos_extra": 79070.0, "viajes_con_rodeo": 2754, "rodeo_promedio": 28.7}, {"estacion": "Periférico Norte", "lineas": "L1/MP", "pares_desconectados": 232, "minutos_extra": 30542.0, "viajes_con_rodeo": 1772, "rodeo_promedio": 17.2}, {"estacion": "CUTlajo", "lineas": "L4", "pares_desconectados": 232, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Huentitán", "lineas": "MC", "pares_desconectados": 232, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "La Aurora", "lineas": "L2", "pares_desconectados": 232, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Las Pintas", "lineas": "MP", "pares_desconectados": 232, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Lázaro Cárdenas", "lineas": "L3", "pares_desconectados": 232, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Zoológico Guadalajara", "lineas": "MP", "pares_desconectados": 232, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Juárez", "lineas": "L1/L2", "pares_desconectados": 0, "minutos_extra": 123772.0, "viajes_con_rodeo": 3876, "rodeo_promedio": 31.9}, {"estacion": "Mexicaltzingo", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 112286.0, "viajes_con_rodeo": 3398, "rodeo_promedio": 33.0}, {"estacion": "Washington", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 103052.0, "viajes_con_rodeo": 3274, "rodeo_promedio": 31.5}, {"estacion": "Santa Filomena", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 94370.0, "viajes_con_rodeo": 3150, "rodeo_promedio": 30.0}, {"estacion": "Unidad Deportiva", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 86596.0, "viajes_con_rodeo": 3026, "rodeo_promedio": 28.6}, {"estacion": "Urdaneta", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 79486.0, "viajes_con_rodeo": 2904, "rodeo_promedio": 27.4}, {"estacion": "18 de Marzo", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 73284.0, "viajes_con_rodeo": 2784, "rodeo_promedio": 26.3}, {"estacion": "La Tuzanía", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 71750.0, "viajes_con_rodeo": 2416, "rodeo_promedio": 29.7}, {"estacion": "Isla Raza", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 67746.0, "viajes_con_rodeo": 2664, "rodeo_promedio": 25.4}, {"estacion": "Ávila Camacho", "lineas": "L1/L3", "pares_desconectados": 0, "minutos_extra": 66082.0, "viajes_con_rodeo": 3908, "rodeo_promedio": 16.9}, {"estacion": "Santa Margarita", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 64904.0, "viajes_con_rodeo": 2298, "rodeo_promedio": 28.2}, {"estacion": "Patria", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 62760.0, "viajes_con_rodeo": 2544, "rodeo_promedio": 24.7}, {"estacion": "España", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 58678.0, "viajes_con_rodeo": 2424, "rodeo_promedio": 24.2}, {"estacion": "Acueducto", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 58610.0, "viajes_con_rodeo": 2178, "rodeo_promedio": 26.9}, {"estacion": "Santuario Mártires de Cristo Rey", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 55264.0, "viajes_con_rodeo": 2308, "rodeo_promedio": 23.9}, {"estacion": "5 de Mayo", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 52868.0, "viajes_con_rodeo": 2058, "rodeo_promedio": 25.7}, {"estacion": "San Juan de Ocotán", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 47678.0, "viajes_con_rodeo": 1936, "rodeo_promedio": 24.6}, {"estacion": "Vallarta", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 43044.0, "viajes_con_rodeo": 1814, "rodeo_promedio": 23.7}, {"estacion": "Alameda", "lineas": "MC", "pares_desconectados": 0, "minutos_extra": 38994.0, "viajes_con_rodeo": 1942, "rodeo_promedio": 20.1}, {"estacion": "Estadio Chivas", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 38962.0, "viajes_con_rodeo": 1692, "rodeo_promedio": 23.0}, {"estacion": "Ciudad Judicial", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 35436.0, "viajes_con_rodeo": 1570, "rodeo_promedio": 22.6}, {"estacion": "Juan Álvarez", "lineas": "MC", "pares_desconectados": 0, "minutos_extra": 34106.0, "viajes_con_rodeo": 1798, "rodeo_promedio": 19.0}, {"estacion": "Terminal Sur de Autobuses", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 33738.0, "viajes_con_rodeo": 1314, "rodeo_promedio": 25.7}, {"estacion": "Plaza Universidad", "lineas": "L2", "pares_desconectados": 0, "minutos_extra": 33022.0, "viajes_con_rodeo": 3260, "rodeo_promedio": 10.1}, {"estacion": "Ciudad Granja", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 32462.0, "viajes_con_rodeo": 1446, "rodeo_promedio": 22.4}, {"estacion": "ITESO", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 31080.0, "viajes_con_rodeo": 1214, "rodeo_promedio": 25.6}, {"estacion": "Parque Metropolitano", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 30040.0, "viajes_con_rodeo": 1322, "rodeo_promedio": 22.7}, {"estacion": "Ciencias de la Salud", "lineas": "MC", "pares_desconectados": 0, "minutos_extra": 29862.0, "viajes_con_rodeo": 1682, "rodeo_promedio": 17.8}, {"estacion": "López Mateos", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 28938.0, "viajes_con_rodeo": 1132, "rodeo_promedio": 25.6}, {"estacion": "Chapalita Inn", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 28170.0, "viajes_con_rodeo": 1196, "rodeo_promedio": 23.6}, {"estacion": "Agrícola", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 27332.0, "viajes_con_rodeo": 1060, "rodeo_promedio": 25.8}, {"estacion": "El Colli", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 26856.0, "viajes_con_rodeo": 1088, "rodeo_promedio": 24.7}, {"estacion": "Circunvalación Country", "lineas": "L3", "pares_desconectados": 0, "minutos_extra": 26508.0, "viajes_con_rodeo": 2212, "rodeo_promedio": 12.0}, {"estacion": "El Briseño", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 26266.0, "viajes_con_rodeo": 998, "rodeo_promedio": 26.3}, {"estacion": "Circunvalación", "lineas": "MC", "pares_desconectados": 0, "minutos_extra": 26256.0, "viajes_con_rodeo": 1596, "rodeo_promedio": 16.5}, {"estacion": "Felipe Ruvalcaba", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 26018.0, "viajes_con_rodeo": 986, "rodeo_promedio": 26.4}, {"estacion": "Mariano Otero", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 25694.0, "viajes_con_rodeo": 962, "rodeo_promedio": 26.7}, {"estacion": "Miramar", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 25628.0, "viajes_con_rodeo": 950, "rodeo_promedio": 27.0}, {"estacion": "El Batán", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 24574.0, "viajes_con_rodeo": 1290, "rodeo_promedio": 19.0}, {"estacion": "Monte Olivete", "lineas": "MC", "pares_desconectados": 0, "minutos_extra": 23328.0, "viajes_con_rodeo": 1514, "rodeo_promedio": 15.4}, {"estacion": "Plaza Patria", "lineas": "L3", "pares_desconectados": 0, "minutos_extra": 23248.0, "viajes_con_rodeo": 2086, "rodeo_promedio": 11.1}, {"estacion": "Guadalajara Centro", "lineas": "L3", "pares_desconectados": 0, "minutos_extra": 22584.0, "viajes_con_rodeo": 2956, "rodeo_promedio": 7.6}, {"estacion": "La Experiencia", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 22042.0, "viajes_con_rodeo": 1228, "rodeo_promedio": 17.9}, {"estacion": "Monumental", "lineas": "MC", "pares_desconectados": 0, "minutos_extra": 21084.0, "viajes_con_rodeo": 1438, "rodeo_promedio": 14.7}, {"estacion": "Zapopan Centro", "lineas": "L3", "pares_desconectados": 0, "minutos_extra": 21014.0, "viajes_con_rodeo": 1988, "rodeo_promedio": 10.6}, {"estacion": "Rancho Nuevo", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 20182.0, "viajes_con_rodeo": 1178, "rodeo_promedio": 17.1}, {"estacion": "Mercado del Mar", "lineas": "L3", "pares_desconectados": 0, "minutos_extra": 19618.0, "viajes_con_rodeo": 1934, "rodeo_promedio": 10.1}, {"estacion": "Igualdad", "lineas": "MC", "pares_desconectados": 0, "minutos_extra": 19526.0, "viajes_con_rodeo": 1370, "rodeo_promedio": 14.3}, {"estacion": "Lomas del Paraíso", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 18990.0, "viajes_con_rodeo": 1142, "rodeo_promedio": 16.6}, {"estacion": "San Patricio", "lineas": "MC", "pares_desconectados": 0, "minutos_extra": 18642.0, "viajes_con_rodeo": 1312, "rodeo_promedio": 14.2}, {"estacion": "La Normal", "lineas": "L3", "pares_desconectados": 0, "minutos_extra": 18576.0, "viajes_con_rodeo": 2564, "rodeo_promedio": 7.2}, {"estacion": "Santuario", "lineas": "L3", "pares_desconectados": 0, "minutos_extra": 18188.0, "viajes_con_rodeo": 2532, "rodeo_promedio": 7.2}, {"estacion": "San Isidro", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 17018.0, "viajes_con_rodeo": 1136, "rodeo_promedio": 15.0}, {"estacion": "La Cantera", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 16558.0, "viajes_con_rodeo": 1178, "rodeo_promedio": 14.1}, {"estacion": "Centro Cultural Universitario", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 15978.0, "viajes_con_rodeo": 1050, "rodeo_promedio": 15.2}, {"estacion": "Tabachines", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 15684.0, "viajes_con_rodeo": 1076, "rodeo_promedio": 14.6}, {"estacion": "Constitución", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 15576.0, "viajes_con_rodeo": 1054, "rodeo_promedio": 14.8}, {"estacion": "División del Norte", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 13616.0, "viajes_con_rodeo": 1312, "rodeo_promedio": 10.4}, {"estacion": "Atemajac", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 11054.0, "viajes_con_rodeo": 1202, "rodeo_promedio": 9.2}, {"estacion": "Mezquitán", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 11040.0, "viajes_con_rodeo": 1282, "rodeo_promedio": 8.6}, {"estacion": "Refugio", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 11006.0, "viajes_con_rodeo": 1308, "rodeo_promedio": 8.4}, {"estacion": "Dermatológico", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 9542.0, "viajes_con_rodeo": 1128, "rodeo_promedio": 8.5}, {"estacion": "Arcos de Zapopan", "lineas": "L3", "pares_desconectados": 0, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Auditorio", "lineas": "L1", "pares_desconectados": 0, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Barranca de Huentitán", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Carretera a Chapala", "lineas": "MP", "pares_desconectados": 0, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Central de Autobuses", "lineas": "L3", "pares_desconectados": 0, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Mirador", "lineas": "MC", "pares_desconectados": 0, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Tetlán", "lineas": "L2", "pares_desconectados": 0, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}, {"estacion": "Tlajomulco Centro", "lineas": "L4", "pares_desconectados": 0, "minutos_extra": 0.0, "viajes_con_rodeo": 0, "rodeo_promedio": 0.0}]};
+const red = crearRed(DATOS);
+const COL = {L1:"#1f6fd1",L2:"#e08a00",L3:"#b5179e",L4:"#0d9488",MC:"#65a30d",MP:"#475569"};
+const CORTO = {L1:"L1",L2:"L2",L3:"L3",L4:"L4",MC:"Macro Calzada",MP:"Macro Periférico"};
+const NOMBRE = DATOS.nombres;
+const chip = l => `<span class="chip" style="background:${COL[l]}">${CORTO[l]}</span>`;
+const NS = "http://www.w3.org/2000/svg";
+const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = id => document.getElementById(id);
+const el = (tag, attrs = {}, padre) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (padre) padre.appendChild(e); return e; };
+const fmt = n => n.toLocaleString("es-MX");
+
+/* ---------------- escala del lienzo ---------------- */
+const deck = $("deck");
+function escalar(){
+  const vv = window.visualViewport, de = document.documentElement;
+  const w = Math.min(de.clientWidth || 1e9, vv ? vv.width : 1e9, innerWidth || 1e9), h = Math.min(de.clientHeight || 1e9, vv ? vv.height : 1e9, innerHeight || 1e9);
+  if (!w || !h || w > 1e8 || h > 1e8) return;
+  const s = Math.min(w / 1280, h / 720) * 0.98; deck.style.transform = `translate(-50%,-50%) scale(${s})`;
+  try { dibujarViaje(); } catch(e){}
+}
+addEventListener("resize", escalar); addEventListener("load", escalar); addEventListener("orientationchange", () => setTimeout(escalar, 300)); try { visualViewport.addEventListener("resize", escalar); } catch(e){} escalar();
+try { new ResizeObserver(escalar).observe(document.documentElement); } catch(e){}
+[100, 400, 1200].forEach(t => setTimeout(escalar, t));
+
+/* ---------------- mapa esquemático ---------------- */
+const U = 40;
+const P = n => [DATOS.pos[n][0] * U, -DATOS.pos[n][1] * U];
+const transbordo = new Set(DATOS.transbordos.flatMap(t => [t[0], t[2]]));
+const esBRT = n => red.lineasDe.get(n).every(l => l.startsWith("M"));
+function etiqueta(g, n, todas){
+  const [x, y] = P(n), ls = red.lineasDe.get(n), [ux, uy] = DATOS.pos[n];
+  if (!todas && !transbordo.has(n)) return;
+  let a = {x:x+11, y:y+4.5}, rot = null;
+  if (esBRT(n)){
+    if (ls[0] === "MP" && uy > -1 && ux > -6){ a = {x:x+3, y:y-7}; rot = -35; }
+    else if (ls[0] === "MP" && uy < -18.3){ a = {x:x+3, y:y+12}; rot = 35; }
+    else if ((ls[0] === "MP" && ux < -7) || (ls[0] === "MC" && uy < -8.8)) a = {x:x-8, y:y+4, "text-anchor":"end"};
+    else a = {x:x+8, y:y+4};
+  }
+  else if (n === "Plaza Universidad") a = {x:x-4, y:y+18, "text-anchor":"end"};
+  else if (n === "Guadalajara Centro") a = {x:x+11, y:y-6};
+  else if (n === "Independencia") a = {x:x-8, y:y+16, "text-anchor":"end"};
+  else if (ls.includes("L2") && !ls.includes("L1") && ls.length === 1){ a = {x:x+4, y:y-9}; rot = -35; }
+  else if (ls[0] === "L3" && ls.length === 1 && ux < 0){ a = {x:x-4, y:y+16, "text-anchor":"end"}; rot = -35; }
+  else if (ls.includes("L1") && n !== "Ávila Camacho") a = {x:x-11, y:y+4.5, "text-anchor":"end"};
+  if (rot !== null) a.transform = `rotate(${rot} ${a.x} ${a.y})`;
+  const t = el("text", a, g); t.textContent = n;
+  if (esBRT(n) && !transbordo.has(n)) t.setAttribute("class", "brt");
+  if (transbordo.has(n)) t.setAttribute("font-weight", "700");
+}
+function dibujarMapa(svg, {etiquetas = "todas", animar = false, radio = 6.5} = {}){
+  svg.innerHTML = "";
+  const xs = Object.values(DATOS.pos).map(p => p[0] * U), ys = Object.values(DATOS.pos).map(p => -p[1] * U);
+  const m = etiquetas ? 50 : 20, extraX = etiquetas ? 120 : 0;
+  svg.setAttribute("viewBox", `${Math.min(...xs) - m - extraX} ${Math.min(...ys) - m - (etiquetas ? 30 : 0)} ${Math.max(...xs) - Math.min(...xs) + 2*m + extraX + 90} ${Math.max(...ys) - Math.min(...ys) + 2*m + (etiquetas ? 30 : 0)}`);
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  const capas = {ruta: el("g", {}, svg), lineas: el("g", {}, svg), onda: el("g", {}, svg), est: el("g", {}, svg), txt: el("g", {}, svg), tren: el("g", {}, svg)};
+  if (animar) capas.lineas.classList.add("dibuja");
+  Object.entries(DATOS.lineas).forEach(([lin, ests], i) => {
+    const d = "M" + ests.map(n => P(n).join(",")).join(" L");
+    const p = el("path", {d, class:"trazo", stroke:COL[lin], "stroke-width": lin.startsWith("M") ? 5 : 7}, capas.lineas);
+    if (animar){ p.style.setProperty("--len", p.getTotalLength()); p.style.setProperty("--d", (i*0.3)+"s"); }
+  });
+  for (const [a,, b] of DATOS.transbordos) if (a !== b){ const [x1,y1] = P(a), [x2,y2] = P(b); el("line", {x1,y1,x2,y2,stroke:"#555","stroke-width":3,"stroke-dasharray":"5 5"}, capas.lineas); }
+  const nodos = {};
+  for (const n of Object.keys(DATOS.pos)){
+    const [x,y] = P(n), brt = esBRT(n) && !transbordo.has(n);
+    nodos[n] = el("circle", {cx:x, cy:y, r: transbordo.has(n) ? radio + 2.5 : brt ? radio - 2 : radio, fill:"#fff", stroke:"#2d1457", "stroke-width": transbordo.has(n) ? 3 : brt ? 1.5 : 2, class:"est"}, capas.est);
+    const tt = el("title", {}, nodos[n]); tt.textContent = n + " (" + red.lineasDe.get(n).map(l => NOMBRE[l]).join(", ") + ")";
+    if (etiquetas) etiqueta(capas.txt, n, etiquetas === "todas");
+  }
+  return {svg, capas, nodos};
+}
+
+/* ---------------- navegación ---------------- */
+const slides = [...document.querySelectorAll(".slide")];
+let actual = 0;
+const viaje = $("lineaViaje");
+function dibujarViaje(){
+  viaje.innerHTML = "";
+  const W = viaje.clientWidth || 900, n = slides.length, x = i => 10 + i * (W - 20) / (n - 1);
+  for (let i = 0; i < n - 1; i++) el("line", {x1:x(i), y1:15, x2:x(i+1), y2:15, stroke: i < actual ? "#6d28d9" : "#e4dcf5", "stroke-width":6, "stroke-linecap":"round"}, viaje);
+  for (let i = 0; i < n; i++){
+    const c = el("circle", {cx:x(i), cy:15, r: i === actual ? 9 : 6, fill: i <= actual ? "#6d28d9" : "#fff", stroke: "#6d28d9", "stroke-width":2.5, style:"cursor:pointer"}, viaje);
+    const tt = el("title", {}, c); tt.textContent = (i+1) + ". " + slides[i].dataset.nombre;
+    c.addEventListener("click", () => ir(i));
+  }
+}
+function ir(i){
+  i = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, k) => { s.classList.toggle("on", k === i); s.classList.toggle("atras", k < i); });
+  const prev = actual; actual = i;
+  $("contador").textContent = (i+1) + " / " + slides.length;
+  dibujarViaje();
+  try { history.replaceState(null, "", "#d" + (i+1)); } catch(e){}
+  alEntrar[i]?.(prev !== i);
+}
+addEventListener("keydown", e => {
+  if (["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName) && !["PageDown","PageUp"].includes(e.key)) return;
+  if (["ArrowRight","PageDown"," ","Enter"].includes(e.key)){ e.preventDefault(); ir(actual + 1); }
+  else if (["ArrowLeft","PageUp","Backspace"].includes(e.key)){ e.preventDefault(); ir(actual - 1); }
+  else if (e.key === "Home") ir(0); else if (e.key === "End") ir(slides.length - 1);
+  else if (e.key.toLowerCase() === "f") pantallaCompleta();
+});
+let x0 = null;
+deck.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, {passive:true});
+deck.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 60 && !e.target.closest(".mapaCaja,input,select")) ir(actual + (dx < 0 ? 1 : -1)); x0 = null; });
+function pantallaCompleta(){ try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch(e){} }
+$("bFull").addEventListener("click", pantallaCompleta);
+
+function contar(sl){
+  sl.querySelectorAll("[data-cuenta]").forEach(n => {
+    const fin = +n.dataset.cuenta, t0 = performance.now(), dur = reducido ? 1 : 1100;
+    const paso = t => { const k = Math.min(1, (t - t0) / dur); n.textContent = fmt(Math.round(fin * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso);
+  });
+}
+const alEntrar = {};
+const S = nombre => slides.findIndex(s => s.dataset.nombre === nombre);
+
+/* ---------------- portada, cierre, cifras ---------------- */
+alEntrar[S("Portada")] = () => dibujarMapa($("mapaPortada"), {etiquetas:false, animar:!reducido, radio:5});
+alEntrar[S("Preguntas")] = () => dibujarMapa($("mapaFinal"), {etiquetas:false, animar:!reducido, radio:5});
+alEntrar[S("El problema")] = () => contar(slides[S("El problema")]);
+alEntrar[S("Pruebas")] = () => contar(slides[S("Pruebas")]);
+
+/* ---------------- por qué dijkstra: mini dibujos ---------------- */
+function miniRed(svg, modo){
+  svg.innerHTML = "";
+  const P = {A:[24,44], B:[150,14], C:[92,74], E:[150,74], D:[208,74], F:[276,44]};
+  const aristas = [["A","B",9],["B","F",9],["A","C",2],["C","E",2],["E","D",2],["D","F",2]];
+  const camino = modo === "bfs" ? [["A","B"],["B","F"]] : [["A","C"],["C","E"],["E","D"],["D","F"]];
+  const enC = (a,b) => camino.some(([x,y]) => (x===a&&y===b));
+  const col = modo === "bfs" ? "#dc2626" : modo === "bf" ? "#d97706" : "#7c3aed";
+  aristas.forEach(([a,b,w]) => {
+    el("line", {x1:P[a][0], y1:P[a][1], x2:P[b][0], y2:P[b][1], stroke:"#d6ccef", "stroke-width":4, "stroke-linecap":"round"}, svg);
+    const vert = P[a][0] === P[b][0];
+    const t = el("text", {x:(P[a][0]+P[b][0])/2 + (vert ? 14 : 0), y:(P[a][1]+P[b][1])/2 + (vert ? 4 : -5), "text-anchor":"middle", "font-size":12, "font-weight":700, fill:"#625a75"}, svg); t.textContent = w + "'";
+  });
+  let d = 0;
+  aristas.filter(([a,b]) => enC(a,b)).forEach(([a,b]) => {
+    const ln = el("line", {x1:P[a][0], y1:P[a][1], x2:P[b][0], y2:P[b][1], stroke:col, "stroke-width":5.5, "stroke-linecap":"round"}, svg);
+    const L = Math.hypot(P[b][0]-P[a][0], P[b][1]-P[a][1]);
+    if (!reducido) ln.animate([{strokeDasharray:L, strokeDashoffset:L},{strokeDasharray:L, strokeDashoffset:0}], {duration: modo === "bf" ? 260 : 380, delay: 500 + d, fill:"both", easing:"ease-out", iterations: modo === "bf" ? 3 : 1});
+    d += modo === "bf" ? 120 : 380;
+  });
+  Object.entries(P).forEach(([n,[x,y]]) => {
+    el("circle", {cx:x, cy:y, r:9, fill: n==="A"||n==="F" ? col : "#fff", stroke:"#2d1457", "stroke-width":2}, svg);
+    const t = el("text", {x, y:y+4, "text-anchor":"middle", "font-size":10, "font-weight":800, fill: n==="A"||n==="F" ? "#fff" : "#2d1457"}, svg); t.textContent = n;
+  });
+  const res = el("text", {x:150, y:101, "text-anchor":"middle", "font-size":12.5, "font-weight":800, fill:col}, svg);
+  res.textContent = modo === "bfs" ? "2 tramos, pero 18 min" : modo === "bf" ? "8 min (revisa todo varias veces)" : "4 tramos, solo 8 min";
+}
+alEntrar[S("Por qué Dijkstra")] = cambio => { if (cambio){ miniRed($("miniBFS"),"bfs"); miniRed($("miniBF"),"bf"); miniRed($("miniDJ"),"dj"); } };
+
+/* ---------------- carpeta del proyecto ---------------- */
+const CARPETA = [
+  {n:"data/", tipo:"dir", c:"#2563eb", tag:"los datos", trad:"data = datos",
+   que:"Los datos de la red en archivos CSV, que se abren hasta con Excel.",
+   tiene:["raw/ → tramos_demo.csv","raw/ → conexiones_transbordo.csv","raw/ → posiciones_esquematicas.csv","processed/ → grafo_estacion_linea.csv"],
+   porque:"Separamos los datos del código: si cambian los minutos, se edita el archivo y no se toca el programa. raw (crudo) es lo que capturamos a mano; processed (procesado) es lo que genera el programa."},
+  {n:"src/", tipo:"dir", c:"#7c3aed", tag:"el código", trad:"src = source = código fuente",
+   que:"Todo el código en Python, un archivo por tarea.",
+   tiene:["utils.py → carga y revisa los datos","algoritmo.py → Dijkstra (2 versiones)","red.py → arma la red y calcula rutas","rendimiento.py → mide la velocidad","visualizacion.py → dibuja mapas y gráficas"],
+   porque:"“src” es la abreviatura de source (fuente). Casi todos los proyectos del mundo guardan su código en una carpeta con ese nombre, así cualquiera sabe dónde buscar."},
+  {n:"tests/", tipo:"dir", sub:true, c:"#16a34a", tag:"52 pruebas", trad:"tests = pruebas",
+   que:"Las pruebas automáticas que revisan que el programa no se equivoque.",
+   tiene:["test_algoritmo.py","test_red.py","test_utils.py"],
+   porque:"La herramienta pytest busca sola los archivos que empiezan con test_ y los ejecuta todos con un solo comando. Por eso se llaman así."},
+  {n:"notebooks/", tipo:"dir", c:"#ea580c", tag:"Jupyter", trad:"notebook = cuaderno",
+   que:"Un cuaderno de Jupyter: texto, código y resultados juntos en un solo documento.",
+   tiene:["demo.ipynb"],
+   porque:"Sirve para enseñar el proyecto paso a paso: cada bloque de código se ejecuta y debajo aparece su resultado. Es lo que pidió el profe como demostración."},
+  {n:"reports/", tipo:"dir", c:"#db2777", tag:"el informe", trad:"reports = reportes",
+   que:"El informe final en PDF y lo que sale de las mediciones.",
+   tiene:["informe_final.pdf","figuras/ → mapas y gráficas","resultados/ → tiempos medidos"],
+   porque:"Aquí va todo lo que es para leer, no para ejecutar. El informe tiene máximo 10 páginas, como pidió el profe."},
+  {n:"presentacion/", tipo:"dir", c:"#0d9488", tag:"esto que ven", trad:"presentación",
+   que:"Esta presentación. Es una página web que funciona sin internet.",
+   tiene:["presentacion.html","motor.js → Dijkstra en JavaScript"],
+   porque:"La demo usa el mismo algoritmo, traducido a JavaScript para que corra en el navegador. Lo comparamos con el de Python en casi 37 mil viajes y da exactamente lo mismo."},
+  {n:"README.md", tipo:"doc", c:"#f59e0b", tag:"léeme", trad:"read me = léeme",
+   que:"El primer archivo que se lee: qué es el proyecto, cómo instalarlo y cómo usarlo.",
+   tiene:["Qué hace","Cómo instalar","Cómo ejecutar","Ejemplo de resultado","Fuentes"],
+   porque:"No es obligatorio, pero es una costumbre universal entre programadores: cuando alguien abre un proyecto, lo primero que busca es el README. GitHub lo muestra como portada. El .md significa Markdown, texto con formato sencillo."},
+  {n:"main.py", tipo:"py", c:"#4c1d95", tag:"para ejecutar", trad:"main = principal",
+   que:"El archivo que se ejecuta para usar el programa: python main.py",
+   tiene:["--origen / --destino","--cerrar estación","--criticas","--benchmark","menú interactivo"],
+   porque:"Es la puerta de entrada. Por costumbre, el archivo principal de un programa se llama main."},
+  {n:"requirements.txt", tipo:"txt", c:"#64748b", tag:"librerías", trad:"requirements = requisitos",
+   que:"La lista de librerías que hay que instalar: pip install -r requirements.txt",
+   tiene:["matplotlib → gráficas","networkx → solo para comparar","notebook → Jupyter"],
+   porque:"Así cualquiera instala lo necesario con un comando. Ojo: Dijkstra no usa ninguna librería, lo programamos nosotros; estas son solo para gráficas y el notebook."}
+];
+function iconoArchivo(it, svg){
+  svg.innerHTML = "";
+  if (it.tipo === "dir"){
+    el("path", {d:"M2 6a3 3 0 0 1 3-3h8l3 3h13a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z", fill:it.c, opacity:.55}, svg);
+    el("path", {class:"tapa", d:"M2 10a3 3 0 0 1 3-3h24a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z", fill:it.c}, svg);
+  } else {
+    el("path", {d:"M7 1h14l8 8v16a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3z", fill:it.c}, svg);
+    el("path", {d:"M21 1v6a2 2 0 0 0 2 2h6", fill:"#ffffff70"}, svg);
+    const t = el("text", {x:16.5, y:21, "text-anchor":"middle", "font-size":7.5, "font-weight":800, fill:"#fff"}, svg);
+    t.textContent = it.tipo === "doc" ? "MD" : it.tipo === "py" ? "PY" : "TXT";
+  }
+}
+const carpeta = {sel:-1, timer:null};
+(function armarArbol(){
+  const arbol = $("arbol"), pts = $("puntos");
+  CARPETA.forEach((it, k) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "item" + (it.sub ? " sub" : ""); b.style.setProperty("--d", (0.25 + k * 0.09) + "s");
+    const sv = document.createElementNS("http://www.w3.org/2000/svg","svg"); sv.setAttribute("viewBox","0 0 34 28"); iconoArchivo(it, sv);
+    b.append(sv);
+    const nm = document.createElement("span"); nm.className = "nom"; nm.textContent = it.n; b.append(nm);
+    const tg = document.createElement("span"); tg.className = "tag"; tg.textContent = it.tag; b.append(tg);
+    b.addEventListener("click", () => { pararRecorrido(); elegirCarpeta(k); });
+    arbol.append(b);
+    pts.append(document.createElement("i"));
+  });
+})();
+function elegirCarpeta(k){
+  carpeta.sel = k;
+  const it = CARPETA[k];
+  document.querySelectorAll("#arbol .item").forEach((b, i) => b.classList.toggle("sel", i === k));
+  document.querySelectorAll("#puntos i").forEach((p, i) => p.classList.toggle("on3", i === k));
+  $("detalle").style.setProperty("--c", it.c);
+  const c = $("detCuerpo"); c.innerHTML = "";
+  c.style.animation = "none"; void c.offsetWidth; c.style.animation = "";
+  const cab = document.createElement("div"); cab.className = "cab";
+  const ic = document.createElementNS("http://www.w3.org/2000/svg","svg"); ic.setAttribute("viewBox","0 0 34 28"); ic.setAttribute("class","icono"); iconoArchivo(it, ic);
+  const tx = document.createElement("div"); tx.innerHTML = "<h3></h3><span class='trad'></span>";
+  tx.querySelector("h3").textContent = it.n; tx.querySelector(".trad").textContent = it.trad;
+  cab.append(ic, tx); c.append(cab);
+  const bloque = (k2, txt) => { const d = document.createElement("div"); d.className = "bloque"; d.innerHTML = "<div class='k'></div><p></p>"; d.querySelector(".k").textContent = k2; d.querySelector("p").textContent = txt; c.append(d); return d; };
+  bloque("Qué es", it.que);
+  const t = bloque("Qué tiene", ""); t.querySelector("p").remove();
+  const ar = document.createElement("div"); ar.className = "archivos";
+  it.tiene.forEach((f, i) => { const s2 = document.createElement("span"); s2.textContent = f; s2.style.setProperty("--d", (0.15 + i * 0.08) + "s"); ar.append(s2); });
+  t.append(ar);
+  bloque("¿Por qué así?", it.porque);
+}
+function pararRecorrido(){ clearInterval(carpeta.timer); carpeta.timer = null; $("bRecorrer").textContent = "▶ Recorrer solo"; }
+function recorrer(){
+  if (carpeta.timer){ pararRecorrido(); return; }
+  $("bRecorrer").textContent = "⏸ Pausar";
+  elegirCarpeta((carpeta.sel + 1) % CARPETA.length);
+  carpeta.timer = setInterval(() => { if (carpeta.sel === CARPETA.length - 1){ pararRecorrido(); return; } elegirCarpeta(carpeta.sel + 1); }, 5200);
+}
+$("bRecorrer").addEventListener("click", recorrer);
+alEntrar[S("Carpeta")] = cambio => { if (cambio){ pararRecorrido(); setTimeout(() => { if (slides[actual].dataset.nombre === "Carpeta" && carpeta.sel < 0) elegirCarpeta(0); }, 1300); } };
+
+/* ---------------- red completa ---------------- */
+alEntrar[S("La red completa")] = () => {
+  dibujarMapa($("mapaRed"), {etiquetas:"transbordos", animar:!reducido, radio:6});
+  $("leyendaRed").innerHTML = Object.keys(DATOS.lineas).map(l => `<span class="chip" style="background:${COL[l]};font-size:14px;padding:4px 11px">${NOMBRE[l]} · ${DATOS.lineas[l].length}</span>`).join("");
+};
+
+/* ---------------- grafo: dos caminos ---------------- */
+function escenaCaminos(){
+  const svg = $("grafoCentro"); svg.innerHTML = "";
+  const ests = ["Ávila Camacho","Mezquitán","Refugio","Juárez","Plaza Universidad","San Juan de Dios","Guadalajara Centro","Santuario","La Normal"];
+  const set = new Set(ests);
+  const xs = ests.map(n => DATOS.pos[n][0]), ys = ests.map(n => -DATOS.pos[n][1]);
+  const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+  const W = svg.clientWidth || 700, H = svg.clientHeight || 470, mx = 130, my = 46;
+  const q = n => [mx + (DATOS.pos[n][0] - minx) / (maxx - minx) * (W - 2*mx), my + (-DATOS.pos[n][1] - miny) / (maxy - miny) * (H - 2*my)];
+  const peso = {};
+  const ar = el("g", {}, svg), hi = el("g", {}, svg), ps = el("g", {}, svg), nd = el("g", {}, svg), tx = el("g", {}, svg);
+  const aristas = [];
+  DATOS.tramos.filter(([a,b]) => set.has(a) && set.has(b)).forEach(([a,b,w,l]) => aristas.push([a,b,w,COL[l]]));
+  DATOS.transbordos.filter(([a,,b]) => a !== b && set.has(a) && set.has(b)).forEach(([a,,b,,w]) => aristas.push([a,b,w,"#555",true]));
+  aristas.forEach(([a,b,w,c,cam], i) => {
+    peso[a+"|"+b] = peso[b+"|"+a] = w;
+    const [x1,y1] = q(a), [x2,y2] = q(b);
+    el("line", {x1,y1,x2,y2,stroke:c,"stroke-width":5,"stroke-linecap":"round","stroke-dasharray":cam?"6 6":"none"}, ar);
+    const mxp = (x1+x2)/2, myp = (y1+y2)/2;
+    el("circle", {cx:mxp, cy:myp, r:13, fill:"#fff", stroke:c, "stroke-width":2}, ps);
+    const t = el("text", {x:mxp, y:myp+5, "text-anchor":"middle", "font-size":14, "font-weight":800, fill:"#2d1457"}, ps); t.textContent = w;
+  });
+  ests.forEach(n => {
+    const [x,y] = q(n);
+    el("circle", {cx:x, cy:y, r:transbordo.has(n)?11:8, fill:"#fff", stroke:"#2d1457", "stroke-width":transbordo.has(n)?3.5:2.5}, nd);
+    const izq = red.lineasDe.get(n).includes("L1") && n !== "Ávila Camacho";
+    const abajo = n === "Plaza Universidad" || n === "San Juan de Dios";
+    const t = el("text", {x: abajo ? x : izq ? x-15 : x+15, y: abajo ? y+31 : y+5, ...(abajo ? {"text-anchor":"middle"} : {"text-anchor": izq?"end":"start"}), "font-size":15, "font-weight": (n === "Mezquitán" || n === "San Juan de Dios") ? 800 : 500, fill:"#1c1233"}, tx);
+    t.textContent = n;
+  });
+  const caminos = [
+    {ests:["Mezquitán","Refugio","Juárez","Plaza Universidad","San Juan de Dios"], color:"#6d28d9", nombre:"Camino morado (por Juárez)"},
+    {ests:["Mezquitán","Ávila Camacho","La Normal","Santuario","Guadalajara Centro","Plaza Universidad","San Juan de Dios"], color:"#f59e0b", nombre:"Camino naranja (por Ávila Camacho)"},
+  ];
+  const caja = $("sumaCaminos");
+  caja.innerHTML = `<p><b>De Mezquitán a San Juan de Dios hay dos caminos.</b> Para saber cuál es más rápido, se suman los pesos de cada uno.</p><p id="sumaA" style="font-size:16px;color:#6d28d9;font-weight:700;min-height:24px"></p><p id="sumaB" style="font-size:16px;color:#b45309;font-weight:700;min-height:24px"></p><p id="sumaC" style="font-size:16px;min-height:24px"></p>`;
+  const dibujaCamino = (c, k, alTerminar) => {
+    const pesos = c.ests.slice(1).map((n, i) => peso[c.ests[i]+"|"+n]);
+    const pts = c.ests.map(q);
+    const d = "M" + pts.map(p => p.join(",")).join(" L");
+    const path = el("path", {d, fill:"none", stroke:c.color, "stroke-width":16, opacity:.4, "stroke-linecap":"round", "stroke-linejoin":"round"}, hi);
+    const L = path.getTotalLength(); path.style.strokeDasharray = L; path.style.strokeDashoffset = L;
+    const dur = reducido ? 1 : 2200;
+    path.animate([{strokeDashoffset:L},{strokeDashoffset:0}], {duration:dur, fill:"forwards"});
+    const linea = $(k === 0 ? "sumaA" : "sumaB");
+    let acum = 0, texto = "";
+    pesos.forEach((w, i) => setTimeout(() => { acum += w; texto += (i ? " + " : "") + w; linea.textContent = `${c.nombre}: ${texto} = ${acum} min`; }, reducido ? 0 : (i + 1) * dur / pesos.length));
+    setTimeout(() => alTerminar(acum), reducido ? 0 : dur + 300);
+  };
+  dibujaCamino(caminos[0], 0, a => dibujaCamino(caminos[1], 1, b => {
+    $("sumaC").innerHTML = `Gana el morado: <b>${a} min</b> contra ${b}. Con 118 estaciones hay muchísimos caminos; probarlos todos sería lentísimo. <b>Dijkstra encuentra el mejor sin probarlos todos.</b>`;
+  }));
+}
+alEntrar[S("La red como grafo")] = cambio => { if (cambio) escenaCaminos(); };
+$("bCaminos").addEventListener("click", escenaCaminos);
+
+/* ---------------- transbordos ---------------- */
+function escenaDividir(partida){
+  const svg = $("svgDividir"); svg.innerHTML = "";
+  const g = el("g", {}, svg);
+  el("line", {x1:40, y1:200, x2:600, y2:200, stroke:COL.L2, "stroke-width":8, "stroke-linecap":"round"}, g);
+  el("line", {x1:320, y1:30, x2:320, y2:370, stroke:COL.L1, "stroke-width":8, "stroke-linecap":"round"}, g);
+  const lab = (x,y,t,o={}) => { const e = el("text", {x, y, "font-size":16, fill:"#1c1233", "font-weight":600, ...o}, g); e.textContent = t; return e; };
+  lab(40, 186, "Línea 2 →", {"font-size":14, fill:"#625a75"}); lab(330, 48, "Línea 1 ↑", {"font-size":14, fill:"#625a75"});
+  if (!partida){
+    el("circle", {cx:320, cy:200, r:26, fill:"#fff", stroke:"#2d1457", "stroke-width":4}, g);
+    lab(356, 244, "Juárez = un solo punto", {"font-size":18});
+    lab(356, 268, "cambiar de línea costaría 0 min ✗", {"font-size":15, fill:"#dc2626"});
+    return;
+  }
+  const enlace = el("line", {x1:320, y1:200, x2:320, y2:200, stroke:"#6d28d9", "stroke-width":5, "stroke-dasharray":"7 6"}, g);
+  const a = el("circle", {cx:320, cy:200, r:24, fill:"#fff", stroke:COL.L1, "stroke-width":5}, g);
+  const b = el("circle", {cx:320, cy:200, r:24, fill:"#fff", stroke:COL.L2, "stroke-width":5}, g);
+  const dur = reducido ? 1 : 900, t0 = performance.now();
+  const paso = t => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - (1 - k) ** 3;
+    a.setAttribute("cy", 200 - 70 * e); b.setAttribute("cx", 320 + 120 * e);
+    enlace.setAttribute("y1", 200 - 70 * e); enlace.setAttribute("x2", 320 + 120 * e);
+    if (k < 1) requestAnimationFrame(paso);
+    else {
+      lab(286, 136, "Juárez · andén L1", {"font-size":16, "font-weight":800, "text-anchor":"end"}); lab(468, 240, "Juárez · andén L2", {"font-size":16, "font-weight":800});
+      const r = el("rect", {x:384, y:128, width:132, height:30, rx:8, fill:"#6d28d9"}, g); const t2 = lab(450, 148, "cambio: +3 min", {"text-anchor":"middle", fill:"#fff", "font-weight":800, "font-size":15});
+      r.animate([{opacity:0},{opacity:1}], {duration:400, fill:"both"}); t2.animate([{opacity:0},{opacity:1}], {duration:400, fill:"both"});
+    }
+  };
+  requestAnimationFrame(paso);
+}
+alEntrar[S("Transbordos")] = () => { escenaDividir(false); $("bDividir").textContent = "Separar los andenes"; };
+$("bDividir").addEventListener("click", () => { const b = $("bDividir"); const p = b.textContent.startsWith("Separar"); escenaDividir(p); b.textContent = p ? "Volver a un solo punto" : "Separar los andenes"; });
+
+/* ---------------- grafo de ejemplo (agua y paso a paso) ---------------- */
+const TOY = {A:{B:4,C:2}, B:{A:4,C:1,D:5}, C:{A:2,B:1,D:8,E:10}, D:{B:5,C:8,E:2,F:6}, E:{C:10,D:2,F:2}, F:{D:6,E:2}};
+const TPOS = {A:[70,210], B:[220,90], C:[220,330], D:[380,150], E:[380,320], F:[500,235]};
+const ARISTAS = []; for (const [a, vs] of Object.entries(TOY)) for (const [b, w] of Object.entries(vs)) if (a < b) ARISTAS.push([a, b, w]);
+function baseToy(svg, {etiquetaDist = true} = {}){
+  svg.innerHTML = "";
+  const ar = el("g", {}, svg), agua = el("g", {}, svg), pe = el("g", {}, svg), no = el("g", {}, svg);
+  const aristas = {}, nodos = {}, dist = {};
+  for (const [a, b, w] of ARISTAS){
+    const [x1,y1] = TPOS[a], [x2,y2] = TPOS[b];
+    aristas[a+b] = aristas[b+a] = el("line", {x1,y1,x2,y2,stroke:"#d6ccef","stroke-width":6,"stroke-linecap":"round"}, ar);
+    const mx = (x1+x2)/2, my = (y1+y2)/2;
+    el("circle", {cx:mx, cy:my, r:14, fill:"#fff", stroke:"#d6ccef", "stroke-width":2}, pe);
+    const t = el("text", {x:mx, y:my+5, "text-anchor":"middle", "font-size":15, "font-weight":800, fill:"#625a75"}, pe); t.textContent = w;
+  }
+  for (const [n,[x,y]] of Object.entries(TPOS)){
+    const c = el("circle", {cx:x, cy:y, r:27, fill:"#fff", stroke:"#2d1457", "stroke-width":3}, no);
+    const t = el("text", {x, y:y+7, "text-anchor":"middle", "font-size":22, "font-weight":800, fill:"#2d1457"}, no); t.textContent = n;
+    if (n === "A" || n === "F"){ const tag = el("text", {x, y: y + 48, "text-anchor":"middle", "font-size":13, "font-weight":800, fill:"#6d28d9"}, no); tag.textContent = n === "A" ? "ORIGEN" : "DESTINO"; }
+    const abajo = n === "C" || n === "E";
+    if (etiquetaDist){ const d = el("text", {x, y: abajo ? y+50 : y-37, "text-anchor":"middle", "font-size":16, "font-weight":800, fill:"#6d28d9"}, no); d.textContent = n === "A" ? "0" : "∞"; dist[n] = d; }
+    nodos[n] = {c, t};
+  }
+  return {ar, agua, aristas, nodos, dist};
+}
+
+/* --- agua --- */
+const DTOY = {A:0, C:2, B:3, D:8, E:10, F:12}, PTOY = {C:"A", B:"C", D:"B", E:"D", F:"E"};
+let animAgua = null;
+function soltarAgua(){
+  if (animAgua) cancelAnimationFrame(animAgua);
+  const svg = $("svgAgua"), b = baseToy(svg, {etiquetaDist:false});
+  const segs = ARISTAS.map(([u, v, w]) => {
+    const [x1,y1] = TPOS[u], [x2,y2] = TPOS[v];
+    const s1 = el("line", {x1,y1,x2:x1,y2:y1,stroke:"#2563eb","stroke-width":8,"stroke-linecap":"round",opacity:.75}, b.agua);
+    const s2 = el("line", {x1:x2,y1:y2,x2,y2,stroke:"#2563eb","stroke-width":8,"stroke-linecap":"round",opacity:.75}, b.agua);
+    return {u, v, w, x1, y1, x2, y2, s1, s2};
+  });
+  const marcas = {};
+  const TMAX = 13.5, dur = reducido ? 1 : 9000, t0 = performance.now();
+  const paso = now => {
+    const t = Math.min(TMAX, (now - t0) / dur * TMAX);
+    $("relojAgua").textContent = Math.min(12, Math.floor(t)) + " min";
+    for (const s of segs){
+      const f1 = Math.max(0, Math.min(1, (t - DTOY[s.u]) / s.w)), f2 = Math.max(0, Math.min(1, (t - DTOY[s.v]) / s.w));
+      s.s1.setAttribute("x2", s.x1 + (s.x2 - s.x1) * f1); s.s1.setAttribute("y2", s.y1 + (s.y2 - s.y1) * f1);
+      s.s2.setAttribute("x2", s.x2 + (s.x1 - s.x2) * f2); s.s2.setAttribute("y2", s.y2 + (s.y1 - s.y2) * f2);
+    }
+    for (const [n, d] of Object.entries(DTOY)) if (t >= d && !marcas[n]){
+      marcas[n] = true;
+      const nd = b.nodos[n]; nd.c.setAttribute("fill", "#2563eb"); nd.c.setAttribute("stroke", "#1e3a8a"); nd.t.setAttribute("fill", "#fff");
+      const [x, y] = TPOS[n];
+      const et = el("text", {x, y: (n === "C" || n === "E") ? y+50 : y-36, "text-anchor":"middle", "font-size":17, "font-weight":800, fill:"#1e3a8a"}, svg); et.textContent = d + " min";
+      if (!reducido) nd.c.animate([{transform:"scale(1.3)", transformOrigin:`${x}px ${y}px`},{transform:"scale(1)", transformOrigin:`${x}px ${y}px`}], {duration:500});
+    }
+    if (t < TMAX) animAgua = requestAnimationFrame(paso);
+    else {
+      let n = "F"; const ruta = [n]; while (PTOY[n]){ n = PTOY[n]; ruta.push(n); }
+      ruta.reverse();
+      const path = el("path", {d:"M" + ruta.map(k => TPOS[k].join(",")).join(" L"), fill:"none", stroke:"#facc15", "stroke-width":14, opacity:.85, "stroke-linecap":"round", "stroke-linejoin":"round"}, b.ar);
+      const L = path.getTotalLength(); path.style.strokeDasharray = L;
+      path.animate([{strokeDashoffset:L},{strokeDashoffset:0}], {duration: reducido ? 1 : 1200, fill:"forwards"});
+      $("relojAgua").textContent = "Llegó a F en 12 min: A → C → B → D → E → F";
+    }
+  };
+  animAgua = requestAnimationFrame(paso);
+}
+alEntrar[S("La idea de Dijkstra")] = cambio => { if (cambio) soltarAgua(); };
+$("bAgua").addEventListener("click", soltarAgua);
+
+/* --- paso a paso --- */
+let gen, evento, auto = null;
+const toy = {};
+function tablaToy(ev){
+  const filas = Object.keys(TOY).map(n => {
+    const d = ev.dist[n], p = ev.previo?.[n];
+    const cls = (toy.fijos.has(n) ? "fijo" : (ev.tipo === "relajar" && ev.hacia === n && ev.mejora ? "cambio" : "")) + (n === "F" ? " meta" : "");
+    return `<tr class="${cls}"><td><b>${n}</b>${n === "A" ? " (origen)" : n === "F" ? " (destino)" : ""}</td><td>${d === Infinity ? "∞ (aún sin camino)" : d + " min"}</td><td>${p ?? "—"}</td><td>${toy.fijos.has(n) ? "✔ seguro" : "pendiente"}</td></tr>`;
+  }).join("");
+  $("tablaToy").innerHTML = `<tr><th>Estación</th><th>Mejor tiempo desde A</th><th>Llegamos desde</th><th>¿Ya es seguro?</th></tr>${filas}`;
+  const pend = (ev.cola || []).filter(([, n]) => !toy.fijos.has(n)).sort((x,y) => x[0]-y[0]);
+  $("colaToy").innerHTML = pend.map(([d,n]) => `<span>${n}: ${d} min</span>`).join("") || '<span style="border:0;background:none;color:var(--gris);font-weight:500">ninguna</span>';
+}
+function reiniciarToy(){
+  clearInterval(auto); auto = null; $("bAuto").textContent = "Avanzar solo";
+  const b = baseToy($("svgToy")); toy.aristas = b.aristas; toy.nodos = b.nodos; toy.dist = b.dist;
+  toy.fijos = new Set(); gen = dijkstraEventos(TOY, "A", "F"); evento = gen.next().value;
+  $("narra").innerHTML = "Estamos en <b>A</b> (0 minutos, porque ya estamos ahí). A las demás les ponemos <b>∞</b>, que significa \"todavía no encontramos cómo llegar\". Presiona <b>Siguiente paso</b>.";
+  tablaToy(evento);
+}
+function pasoToy(){
+  const r = gen.next(); if (r.done) return false;
+  const ev = r.value;
+  Object.values(toy.aristas).forEach(L => { if (!L.dataset.arbol) L.setAttribute("stroke", "#d6ccef"); });
+  if (ev.tipo === "fijar"){
+    toy.fijos.add(ev.nodo);
+    toy.nodos[ev.nodo].c.setAttribute("fill", "#6d28d9"); toy.nodos[ev.nodo].t.setAttribute("fill", "#fff");
+    const o = TPOS[ev.nodo].map(v => v + "px").join(" ");
+    toy.nodos[ev.nodo].c.animate([{transform:"scale(1.25)",transformOrigin:o},{transform:"scale(1)",transformOrigin:o}], {duration:450});
+    const p = ev.previo[ev.nodo]; if (p){ const L = toy.aristas[p+ev.nodo]; L.dataset.arbol = 1; L.setAttribute("stroke", "#6d28d9"); }
+    $("narra").innerHTML = ev.nodo === "A"
+      ? "Visitamos <b>A</b>, el origen. Ahora revisamos a dónde se puede ir desde aquí."
+      : ev.nodo === "F"
+        ? `Visitamos <b>F</b>, ¡el destino! Es la pendiente más cercana (${ev.d} min), así que su tiempo ya es seguro y terminamos.`
+        : `Visitamos <b>${ev.nodo}</b> porque, de todas las pendientes, es la más cercana a A (<b>${ev.d} min</b>). Su tiempo ya es seguro: cualquier otro camino pasaría por estaciones que están todavía más lejos.`;
+  } else if (ev.tipo === "relajar"){
+    toy.aristas[ev.desde+ev.hacia].setAttribute("stroke", ev.mejora ? "#f59e0b" : "#a8a2b8");
+    const antes = evento.dist[ev.hacia], du = ev.dist[ev.desde], total = du + ev.peso;
+    const suma = ev.desde === "A" ? `<b>${ev.peso} min</b>` : `${du} min (de A a ${ev.desde}) + ${ev.peso} min (de ${ev.desde} a ${ev.hacia}) = <b>${total} min</b>`;
+    $("narra").innerHTML = ev.mejora
+      ? (antes === Infinity
+          ? `De ${ev.desde} a ${ev.hacia} hay un tramo de ${ev.peso} min. Tiempo total desde A: ${suma}. Es el primer camino que encontramos hacia ${ev.hacia}; lo anotamos.`
+          : `Tiempo total desde A hasta ${ev.hacia} pasando por ${ev.desde}: ${suma}. Antes teníamos ${antes} min para ${ev.hacia}. <b>¡Este camino es más rápido!</b> Lo cambiamos.`)
+      : `Pasando por ${ev.desde}, llegar a ${ev.hacia} costaría ${suma}, pero ya teníamos ${ev.hacia} en ${ev.dist[ev.hacia]} min. Este camino es más lento; lo ignoramos.`;
+    toy.dist[ev.hacia].textContent = ev.dist[ev.hacia] === Infinity ? "∞" : ev.dist[ev.hacia];
+  } else if (ev.tipo === "descartar"){
+    return pasoToy();       // entrada vieja: se salta sin mostrarla
+  } else if (ev.tipo === "fin"){
+    let n = "F"; const ruta = [n]; while (ev.previo[n]){ n = ev.previo[n]; ruta.push(n); }
+    $("narra").innerHTML = `<b>Ruta más rápida: ${ruta.reverse().join(" → ")}, ${ev.dist.F} min.</b> Se lee hacia atrás en la columna "Llegamos desde": F viene de E, E de D... Fíjate: no es la de menos pasos (A → C → E → F tarda 14).`;
+    evento = ev; tablaToy(ev); return false;
+  }
+  evento = ev; tablaToy(ev); return true;
+}
+$("bPaso").addEventListener("click", () => pasoToy());
+$("bReset").addEventListener("click", reiniciarToy);
+$("bAuto").addEventListener("click", () => {
+  if (auto){ clearInterval(auto); auto = null; $("bAuto").textContent = "Avanzar solo"; return; }
+  $("bAuto").textContent = "Pausa"; auto = setInterval(() => { if (!pasoToy()){ clearInterval(auto); auto = null; $("bAuto").textContent = "Avanzar solo"; } }, 2600);
+});
+alEntrar[S("Paso a paso")] = cambio => { if (cambio) reiniciarToy(); };
+
+/* ---------------- carrera ---------------- */
+const R4000 = DATOS.rendimiento.filter(f => f.tipo === "disperso" && f.n === 4000);
+const tH = R4000.find(f => f.metodo === "heap").mediana_ms, tB = R4000.find(f => f.metodo === "basico").mediana_ms;
+$("xVeces").textContent = Math.round(tB / tH) + "×";
+function carrera(){
+  const carril = $("trenHeap").parentNode, dist = carril.clientWidth - 86 - 46;
+  const escala = 7000 / tB;
+  [["trenHeap", tH, "tHeap"], ["trenBas", tB, "tBas"]].forEach(([id, ms, et]) => {
+    $(et).textContent = "";
+    const a = $(id).animate([{transform:"translateX(0)"},{transform:`translateX(${dist}px)`}], {duration: Math.max(150, ms * escala), easing:"linear", fill:"forwards"});
+    a.onfinish = () => { $(et).textContent = "llegó en " + ms.toLocaleString("es-MX", {maximumFractionDigits:1}) + " ms"; };
+  });
+}
+$("bCarrera").addEventListener("click", carrera);
+alEntrar[S("Dos versiones")] = () => { ["trenHeap","trenBas"].forEach(id => $(id).getAnimations().forEach(a => a.cancel())); $("tHeap").textContent = ""; $("tBas").textContent = ""; };
+
+/* ---------------- DEMO ---------------- */
+const demo = {cerradas: new Set(), modo: "elegir", siguiente: "O", anim: null, cam: null, ultimo: null};
+let mapaDemo = null, vbBase = null, vb = null;
+function llenarSelects(){
+  ["selO","selD"].forEach(id => {
+    $(id).innerHTML = Object.entries(DATOS.lineas).map(([l, es]) => `<optgroup label="${NOMBRE[l]}">${es.map(e => `<option value="${e}">${e}</option>`).join("")}</optgroup>`).join("");
+  });
+  $("selO").value = "Periférico Norte"; $("selD").value = "Tetlán";
+}
+/* --- cámara: viewBox animado, zoom con rueda y arrastre --- */
+const ponerVB = v => { vb = v.slice(); mapaDemo.svg.setAttribute("viewBox", v.join(" ")); };
+function moverCamara(dest, dur = 900){
+  if (demo.cam) cancelAnimationFrame(demo.cam);
+  const ini = vb.slice(), t0 = performance.now(); dur = reducido ? 1 : dur;
+  const paso = t => { const k = Math.min(1, (t - t0) / dur), e = k < .5 ? 2*k*k : 1 - (-2*k + 2) ** 2 / 2;
+    ponerVB(ini.map((v, i) => v + (dest[i] - v) * e)); if (k < 1) demo.cam = requestAnimationFrame(paso); };
+  demo.cam = requestAnimationFrame(paso);
+}
+function encuadrar(estaciones, margen = 110){
+  const pts = estaciones.map(P), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  let x = Math.min(...xs) - margen - 150, y = Math.min(...ys) - margen, w = Math.max(...xs) - Math.min(...xs) + 2*margen + 310, h = Math.max(...ys) - Math.min(...ys) + 2*margen;
+  const caja = $("mapaCaja").getBoundingClientRect(), asp = caja.width / Math.max(1, caja.height);
+  if (w / h < asp){ const nw = h * asp; x -= (nw - w) / 2; w = nw; } else { const nh = w / asp; y -= (nh - h) / 2; h = nh; }
+  const minW = vbBase[2] * 0.28; if (w < minW){ const k = minW / w; x -= (w * k - w) / 2; y -= (h * k - h) / 2; w *= k; h *= k; }
+  return [x, y, w, h];
+}
+function aPuntoSVG(ev){ const pt = mapaDemo.svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; return pt.matrixTransform(mapaDemo.svg.getScreenCTM().inverse()); }
+function activarCamara(){
+  const svg = mapaDemo.svg;
+  svg.addEventListener("wheel", ev => {
+    ev.preventDefault(); if (demo.cam) cancelAnimationFrame(demo.cam);
+    const p = aPuntoSVG(ev), k = Math.exp(ev.deltaY * 0.0015);
+    const w = Math.min(vbBase[2] * 1.4, Math.max(vbBase[2] * 0.12, vb[2] * k)), f = w / vb[2];
+    ponerVB([p.x - (p.x - vb[0]) * f, p.y - (p.y - vb[1]) * f, vb[2] * f, vb[3] * f]);
+  }, {passive:false});
+  let ini = null;
+  svg.addEventListener("pointerdown", ev => { if (ev.target.classList.contains("est")) return; ini = {x: ev.clientX, y: ev.clientY, vb: vb.slice(), m: svg.getScreenCTM().a}; svg.setPointerCapture(ev.pointerId); svg.classList.add("arrastrando"); });
+  svg.addEventListener("pointermove", ev => { if (!ini) return; ponerVB([ini.vb[0] - (ev.clientX - ini.x) / ini.m, ini.vb[1] - (ev.clientY - ini.y) / ini.m, ini.vb[2], ini.vb[3]]); });
+  const fin = () => { ini = null; svg.classList.remove("arrastrando"); };
+  svg.addEventListener("pointerup", fin); svg.addEventListener("pointercancel", fin);
+}
+/* --- dibujo --- */
+function pintarCerradas(){
+  for (const [n, c] of Object.entries(mapaDemo.nodos)){
+    const cerrada = demo.cerradas.has(n);
+    c.setAttribute("fill", cerrada ? "#dc2626" : "#fff");
+    c.setAttribute("stroke", cerrada ? "#7f1d1d" : "#2d1457");
+  }
+}
+function limpiarDemo(){
+  if (demo.anim) cancelAnimationFrame(demo.anim);
+  ["ruta","onda","tren"].forEach(k => { mapaDemo.capas[k].innerHTML = ""; mapaDemo.capas[k].getAnimations().forEach(a => a.cancel()); });
+  $("relojDemo").style.display = "none"; $("miniRes").innerHTML = "";
+  pintarCerradas();
+}
+function marcar(n, color){ if (!demo.cerradas.has(n)) mapaDemo.nodos[n].setAttribute("fill", color); }
+function calcularDemo(animar = true){
+  limpiarDemo();
+  const o = $("selO").value, d = $("selD").value, pen = +$("rPen").value;
+  let r;
+  try { r = calcularRuta(red, o, d, pen, demo.cerradas); }
+  catch(e){ $("estado").textContent = ""; $("resultado").innerHTML = `<p style="margin:0;color:#dc2626;font-weight:700">El origen o el destino está cerrado. Ábrelo o elige otra estación.</p>`; return; }
+  demo.ultimo = {r, o, d};
+  moverCamara(vbBase, 600);
+  marcar(o, "#facc15"); marcar(d, "#facc15");
+  // tiempo en que el agua llega a cada nodo estación-línea y a cada estación
+  const T = new Map(), TE = new Map();
+  for (const [est, lin, dist] of r.pasos){ T.set(est + "|" + lin, dist); TE.set(est, Math.min(dist, TE.get(est) ?? Infinity)); }
+  const tFin = r.existe ? r.costo : Math.max(1, ...r.pasos.map(p => p[2]));
+  // aristas del agua: tramos + caminatas, cada una se llena desde sus dos extremos
+  const capa = mapaDemo.capas.onda, aristas = [];
+  const agregar = (a, la, b, lb, w) => {
+    const ta = T.get(a + "|" + la) ?? Infinity, tb = T.get(b + "|" + lb) ?? Infinity;
+    if (ta === Infinity && tb === Infinity) return;
+    const [x1,y1] = P(a), [x2,y2] = P(b);
+    const mk = (x, y) => [el("line", {x1:x, y1:y, x2:x, y2:y, stroke:"#60a5fa", "stroke-width":16, "stroke-linecap":"round", opacity:.35}, capa), el("line", {x1:x, y1:y, x2:x, y2:y, stroke:"#1d4ed8", "stroke-width":6, "stroke-linecap":"round"}, capa)];
+    aristas.push({ta, tb, w: Math.max(w, 0.01), x1, y1, x2, y2, A: mk(x1, y1), B: mk(x2, y2)});
+  };
+  for (const [a, b, w, l] of DATOS.tramos) if (!demo.cerradas.has(a) && !demo.cerradas.has(b)) agregar(a, l, b, l, w);
+  for (const [a, la, b, lb, cam] of DATOS.transbordos) if (a !== b && !demo.cerradas.has(a) && !demo.cerradas.has(b)) agregar(a, la, b, lb, cam + pen);
+  const llegadas = [...TE.entries()].sort((x, y) => x[1] - y[1]);
+  let k = 0;
+  const dur = reducido || !animar ? 1 : Math.min(6500, Math.max(3500, tFin * 70)), t0 = performance.now();
+  const reloj = $("relojDemo"); reloj.style.display = "block";
+  const paso = now => {
+    const t = Math.min(tFin, (now - t0) / dur * tFin);
+    reloj.innerHTML = `${Math.floor(t)} min<small>el agua avanza desde ${o}</small>`;
+    for (const s of aristas){
+      const fa = Math.max(0, Math.min(1, (t - s.ta) / s.w)), fb = Math.max(0, Math.min(1, (t - s.tb) / s.w));
+      for (const L of s.A){ L.setAttribute("x2", s.x1 + (s.x2 - s.x1) * fa); L.setAttribute("y2", s.y1 + (s.y2 - s.y1) * fa); }
+      for (const L of s.B){ L.setAttribute("x2", s.x2 + (s.x1 - s.x2) * fb); L.setAttribute("y2", s.y2 + (s.y1 - s.y2) * fb); }
+    }
+    for (; k < llegadas.length && llegadas[k][1] <= t; k++){
+      const [n, dd] = llegadas[k], [x, y] = P(n);
+      if (n !== o && n !== d) marcar(n, "#93c5fd");
+      if (!reducido && animar){ const g = el("circle", {cx:x, cy:y, r:8, fill:"none", stroke:"#2563eb", "stroke-width":3}, capa); g.animate([{r:8, opacity:.9},{r:34, opacity:0}], {duration:900, fill:"forwards"}); }
+      $("estado").textContent = `El agua llega a ${n} en el minuto ${dd} · ${k + 1} estaciones mojadas`;
+    }
+    if (t < tFin){ demo.anim = requestAnimationFrame(paso); return; }
+    terminarDemo(r, o, d, llegadas.length, animar);
+  };
+  demo.anim = requestAnimationFrame(paso);
+  $("resultado").innerHTML = `<p class="chico" style="margin:0">El agua está buscando el destino…</p>`;
+}
+function terminarDemo(r, o, d, total, animar){
+  const reloj = $("relojDemo");
+  if (!r.existe){
+    reloj.innerHTML = `Sin ruta<small>el agua no puede llegar</small>`;
+    $("estado").textContent = `El agua mojó las ${total} estaciones a las que sí se puede llegar y ninguna es el destino.`;
+    const html = `<div class="total"><span class="n" style="color:#dc2626">Sin ruta</span></div><p style="font-size:15px;margin:8px 0 0">No hay forma de ir de <b>${o}</b> a <b>${d}</b> con las estaciones cerradas (${[...demo.cerradas].join(", ")}): la red quedó partida en dos.</p>`;
+    $("resultado").innerHTML = html; $("miniRes").innerHTML = html;
+    return;
+  }
+  reloj.innerHTML = `${r.costo} min<small>¡el agua llegó a ${d}!</small>`;
+  mapaDemo.capas.onda.animate([{opacity:1},{opacity:.3}], {duration: animar && !reducido ? 1200 : 1, delay: animar && !reducido ? 900 : 0, fill:"forwards"});
+  reloj.animate([{transform:"scale(1.25)"},{transform:"scale(1)"}], {duration:500});
+  const ests = r.nodos.map(n => n[0]).filter((e, i, a) => i === 0 || a[i-1] !== e);
+  // la ruta en dorado, encima del agua
+  const capa = mapaDemo.capas.ruta;
+  mapaDemo.svg.insertBefore(capa, mapaDemo.capas.est);
+  const camino = ests.map(P), dRuta = "M" + camino.map(c => c.join(",")).join(" L");
+  const halo = el("path", {d:dRuta, fill:"none", stroke:"#fde047", "stroke-width":30, opacity:.55, "stroke-linecap":"round", "stroke-linejoin":"round"}, capa);
+  const nucleo = el("path", {d:dRuta, fill:"none", stroke:"#f59e0b", "stroke-width":10, "stroke-linecap":"round", "stroke-linejoin":"round"}, capa);
+  [halo, nucleo].forEach(p => { if (animar && !reducido){ const L = p.getTotalLength(); p.style.strokeDasharray = L; p.animate([{strokeDashoffset:L},{strokeDashoffset:0}], {duration:1200, fill:"forwards", easing:"ease-out"}); } });
+  ests.forEach(n => marcar(n, "#fde68a")); marcar(o, "#facc15"); marcar(d, "#facc15");
+  // la cámara se acerca a la ruta y el tren la recorre
+  setTimeout(() => moverCamara(encuadrar(ests), 1100), animar && !reducido ? 500 : 0);
+  const tren = el("circle", {r:13, fill:"#2d1457", stroke:"#fff", "stroke-width":4}, mapaDemo.capas.tren);
+  if (!reducido && animar) tren.animate([{r:13},{r:17},{r:13}], {duration:900, iterations:Infinity});
+  const largo = camino.slice(1).reduce((s, p, i) => s + Math.hypot(p[0]-camino[i][0], p[1]-camino[i][1]), 0);
+  const durTren = reducido || !animar ? 1 : Math.min(5000, 1500 + largo * 2), t0 = performance.now() + (animar && !reducido ? 1400 : 0);
+  tren.setAttribute("cx", camino[0][0]); tren.setAttribute("cy", camino[0][1]);
+  const mover = t => {
+    if (camino.length > 1 && t >= t0){
+      let q = Math.min(1, (t - t0) / durTren) * largo, j = 0;
+      while (j < camino.length - 1){ const s = Math.hypot(camino[j+1][0]-camino[j][0], camino[j+1][1]-camino[j][1]); if (q <= s || j === camino.length - 2){ const f = s ? Math.min(1, q / s) : 1; tren.setAttribute("cx", camino[j][0] + (camino[j+1][0] - camino[j][0]) * f); tren.setAttribute("cy", camino[j][1] + (camino[j+1][1] - camino[j][1]) * f); break; } q -= s; j++; }
+    }
+    if (t - t0 < durTren) demo.anim = requestAnimationFrame(mover);
+  };
+  demo.anim = requestAnimationFrame(mover);
+  $("estado").textContent = `Dijkstra revisó ${total} de ${Object.keys(DATOS.pos).length - demo.cerradas.size} estaciones antes de llegar al destino.`;
+  if (o === d){ $("resultado").innerHTML = `<div class="total"><span class="n">0</span><span>min</span></div><p style="margin:6px 0 0;font-size:15px">Ya estás en ${o}.</p>`; return; }
+  const segs = r.segmentos.map((s, i) => {
+    const t = r.transbordos[i];
+    const tb = t ? `<div class="tb">⇄ Transbordo en ${t[0] === t[2] ? t[0] : t[0] + " → " + t[2] + " (caminando)"}</div>` : "";
+    return `<div class="seg">${chip(s.linea)}<div><b>${s.estaciones[0]} → ${s.estaciones.at(-1)}</b><br><span class="chico" style="font-size:13px">${s.estaciones.length - 1} parada(s) · ${s.minutos} min</span></div></div>${tb}`;
+  }).join("");
+  $("resultado").innerHTML = `<div class="total"><span class="n">${r.costo}</span><span style="font-size:17px;font-weight:700">minutos</span><span class="chico" style="margin-left:auto;text-align:right;font-size:13px">${r.enTren} a bordo<br>${r.enTransbordo} en ${r.transbordos.length} transbordo(s)</span></div>${segs}<p class="chico" style="margin:6px 0 0;font-size:12px">Minutos estimados, no oficiales de SITEUR.</p>`;
+  $("miniRes").innerHTML = `<div class="total"><span class="n" style="font-size:32px">${r.costo}</span><span style="font-weight:700">min</span><span class="chico" style="margin-left:auto;font-size:13px">${o} → ${d}</span></div><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">${r.segmentos.map(s => chip(s.linea)).join('<span style="color:#625a75">→</span>')}</div>`;
+}
+function iniciarDemo(){
+  if (mapaDemo) return;
+  mapaDemo = dibujarMapa($("mapaDemo"), {etiquetas:"todas", radio:7});
+  vbBase = mapaDemo.svg.getAttribute("viewBox").split(" ").map(Number); vb = vbBase.slice();
+  activarCamara();
+  llenarSelects();
+  for (const [n, c] of Object.entries(mapaDemo.nodos)) c.addEventListener("click", () => {
+    if (demo.modo === "cerrar"){ demo.cerradas.has(n) ? demo.cerradas.delete(n) : demo.cerradas.add(n); limpiarDemo(); $("estado").textContent = demo.cerradas.size ? "Cerradas: " + [...demo.cerradas].join(", ") : "Ninguna estación cerrada"; return; }
+    $(demo.siguiente === "O" ? "selO" : "selD").value = n;
+    demo.siguiente = demo.siguiente === "O" ? "D" : "O";
+    if (demo.siguiente === "O") calcularDemo(); else { limpiarDemo(); marcar(n, "#facc15"); $("estado").textContent = "Origen: " + n + ". Ahora haz clic en el destino."; }
+  });
+}
+$("bCalcular").addEventListener("click", () => calcularDemo());
+$("bRepetir").addEventListener("click", () => calcularDemo());
+$("bVerTodo").addEventListener("click", () => moverCamara(vbBase));
+$("bAgrandar").addEventListener("click", () => {
+  const box = $("demoBox"), g = box.classList.toggle("grande");
+  $("bAgrandar").textContent = g ? "⤡ Mostrar controles" : "⤢ Agrandar mapa";
+  setTimeout(() => { if (demo.ultimo?.r.existe) moverCamara(encuadrar(demo.ultimo.r.nodos.map(n => n[0])), 700); else moverCamara(vbBase, 500); }, 520);
+});
+$("bCambiar").addEventListener("click", () => { const a = $("selO").value; $("selO").value = $("selD").value; $("selD").value = a; calcularDemo(); });
+$("rPen").addEventListener("input", () => { $("vPen").textContent = $("rPen").value; });
+$("rPen").addEventListener("change", () => calcularDemo());
+const modo = m => { demo.modo = m; $("mElegir").className = "btn " + (m === "elegir" ? "on2" : "sec"); $("mCerrar").className = "btn " + (m === "cerrar" ? "on2" : "sec"); };
+$("mElegir").addEventListener("click", () => modo("elegir"));
+$("mCerrar").addEventListener("click", () => modo("cerrar"));
+$("mAbrir").addEventListener("click", () => { demo.cerradas.clear(); limpiarDemo(); $("estado").textContent = "Todas las estaciones abiertas."; });
+const PRESETS = {
+  1: {o:"Periférico Norte", d:"Tetlán", pen:3, cer:[]},
+  2: {o:"Arcos de Zapopan", d:"Tetlán", pen:0, cer:[]},
+  3: {o:"Periférico Norte", d:"Tetlán", pen:3, cer:["Juárez"]},
+  4: {o:"Tetlán", d:"Tlajomulco Centro", pen:3, cer:[]},
+  5: {o:"Tetlán", d:"Tlajomulco Centro", pen:3, cer:["Bicentenario"]},
+};
+function preset(k){
+  iniciarDemo();
+  const p = PRESETS[k]; $("selO").value = p.o; $("selD").value = p.d; $("rPen").value = p.pen; $("vPen").textContent = p.pen;
+  demo.cerradas = new Set(p.cer); modo("elegir"); calcularDemo();
+}
+document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => preset(b.dataset.p)));
+const iDemo = S("Demo en vivo");
+alEntrar[iDemo] = cambio => { iniciarDemo(); if (cambio && !demo.yaMostrada){ demo.yaMostrada = true; preset(1); } };
+$("bIrDemo").addEventListener("click", () => { ir(iDemo); preset(3); });
+$("bVolverDemo").addEventListener("click", () => { ir(iDemo); });
+
+/* ---------------- estaciones críticas ---------------- */
+alEntrar[S("Estaciones críticas")] = () => {
+  const bic = DATOS.criticas.find(c => c.estacion === "Bicentenario");
+  if (bic) $("imposiblesBic").textContent = fmt(bic.pares_desconectados);
+  const top = DATOS.criticas.filter(c => c.pares_desconectados === 0).sort((a, b) => b.minutos_extra - a.minutos_extra).slice(0, 6);
+  const max = Math.max(...top.map(d => d.viajes_con_rodeo));
+  $("barrasCriticas").innerHTML = top.map(d => {
+    const ls = d.lineas.split("/").map(l => `<span class="chip" style="background:${COL[l]};font-size:11px;padding:1px 6px">${CORTO[l]}</span>`).join(" ");
+    return `<div class="barra"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>${d.estacion}</b> ${ls}</span><div class="pista"><div class="lleno" data-w="${100 * d.viajes_con_rodeo / max}"></div></div><span class="v">${fmt(d.viajes_con_rodeo)} · +${Math.round(d.rodeo_promedio)} min</span></div>`;
+  }).join("");
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll("#barrasCriticas .lleno").forEach((b, i) => { b.style.transitionDelay = (i * 0.08) + "s"; b.style.width = b.dataset.w + "%"; })));
+};
+
+/* ---------------- gráfica de rendimiento ---------------- */
+alEntrar[S("Velocidad")] = () => {
+  const svg = $("graficaRend"); svg.innerHTML = "";
+  const W = svg.clientWidth || 700, H = svg.clientHeight || 420, m = {l:64, r:160, t:26, b:52};
+  const filas = DATOS.rendimiento.filter(f => f.tipo === "disperso");
+  const xmax = 4000, ymax = Math.ceil(Math.max(...filas.map(f => f.mediana_ms)) / 50) * 50;
+  const X = v => m.l + v / xmax * (W - m.l - m.r), Y = v => H - m.b - v / ymax * (H - m.t - m.b);
+  for (let v = 0; v <= ymax; v += 50){ el("line", {x1:m.l, x2:W - m.r, y1:Y(v), y2:Y(v), stroke:"#eee8f7"}, svg); const t = el("text", {x:m.l - 10, y:Y(v) + 5, "text-anchor":"end", "font-size":14, fill:"#625a75"}, svg); t.textContent = v; }
+  for (const v of [0, 1000, 2000, 3000, 4000]){ const t = el("text", {x:X(v), y:H - m.b + 24, "text-anchor":"middle", "font-size":14, fill:"#625a75"}, svg); t.textContent = fmt(v); }
+  const tx = el("text", {x:(m.l + W - m.r) / 2, y:H - 10, "text-anchor":"middle", "font-size":14, fill:"#625a75", "font-weight":700}, svg); tx.textContent = "Número de estaciones (nodos)";
+  const ty = el("text", {x:18, y:(m.t + H - m.b) / 2, "text-anchor":"middle", "font-size":14, fill:"#625a75", "font-weight":700, transform:`rotate(-90 18 ${(m.t + H - m.b) / 2})`}, svg); ty.textContent = "Milisegundos";
+  [["basico", "#dc2626", "Básica"], ["heap", "#16a34a", "Con heap"]].forEach(([met, c, nom], k) => {
+    const pts = filas.filter(f => f.metodo === met).sort((a,b) => a.n - b.n);
+    const p = el("path", {d: "M" + pts.map(f => X(f.n) + "," + Y(f.mediana_ms)).join(" L"), fill:"none", stroke:c, "stroke-width":4, "stroke-linejoin":"round", "stroke-linecap":"round"}, svg);
+    const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
+    p.animate([{strokeDashoffset:L},{strokeDashoffset:0}], {duration: reducido ? 1 : 1600, delay: reducido ? 0 : 300 + k * 300, fill:"forwards", easing:"ease-out"});
+    pts.forEach(f => el("circle", {cx:X(f.n), cy:Y(f.mediana_ms), r:4.5, fill:c}, svg));
+    const u = pts.at(-1), t = el("text", {x:X(u.n) + 10, y:Y(u.mediana_ms) + 5, "font-size":15, "font-weight":800, fill:c}, svg);
+    t.textContent = `${nom}: ${u.mediana_ms.toLocaleString("es-MX", {maximumFractionDigits:1})} ms`;
+  });
+};
+
+/* ---------------- ayuda que se oculta ---------------- */
+let tAyuda;
+const mostrarAyuda = () => { $("ayuda").classList.remove("oculta"); clearTimeout(tAyuda); tAyuda = setTimeout(() => $("ayuda").classList.add("oculta"), 3500); };
+addEventListener("mousemove", e => { if (e.clientY < 80) mostrarAyuda(); });
+mostrarAyuda();
+
+/* ---------------- arranque ---------------- */
+const inicial = parseInt((location.hash.match(/^#d(\d+)$/) || [])[1] || "1", 10) - 1;
+ir(isNaN(inicial) ? 0 : inicial);
+}
+</script>
+</body>
+</html>

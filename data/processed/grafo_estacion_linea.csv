@@ -1,0 +1,259 @@
+estacion_origen,linea_origen,estacion_destino,linea_destino,minutos_simulados,tipo
+Auditorio,L1,Periférico Norte,L1,3,tramo
+Periférico Norte,L1,Auditorio,L1,3,tramo
+Periférico Norte,L1,Dermatológico,L1,2,tramo
+Periférico Norte,L1,Periférico Norte,MP,3,transbordo
+Periférico Norte,MP,El Batán,MP,2,tramo
+Periférico Norte,MP,La Cantera,MP,2,tramo
+Periférico Norte,MP,Periférico Norte,L1,3,transbordo
+Dermatológico,L1,Periférico Norte,L1,2,tramo
+Dermatológico,L1,Atemajac,L1,3,tramo
+Atemajac,L1,Dermatológico,L1,3,tramo
+Atemajac,L1,División del Norte,L1,2,tramo
+División del Norte,L1,Atemajac,L1,2,tramo
+División del Norte,L1,Ávila Camacho,L1,3,tramo
+Ávila Camacho,L1,División del Norte,L1,3,tramo
+Ávila Camacho,L1,Mezquitán,L1,2,tramo
+Ávila Camacho,L1,Ávila Camacho,L3,3,transbordo
+Ávila Camacho,L3,Circunvalación Country,L3,3,tramo
+Ávila Camacho,L3,La Normal,L3,2,tramo
+Ávila Camacho,L3,Ávila Camacho,L1,3,transbordo
+Mezquitán,L1,Ávila Camacho,L1,2,tramo
+Mezquitán,L1,Refugio,L1,2,tramo
+Refugio,L1,Mezquitán,L1,2,tramo
+Refugio,L1,Juárez,L1,3,tramo
+Juárez,L1,Refugio,L1,3,tramo
+Juárez,L1,Mexicaltzingo,L1,3,tramo
+Juárez,L1,Juárez,L2,3,transbordo
+Juárez,L2,Plaza Universidad,L2,3,tramo
+Juárez,L2,Juárez,L1,3,transbordo
+Mexicaltzingo,L1,Juárez,L1,3,tramo
+Mexicaltzingo,L1,Washington,L1,2,tramo
+Washington,L1,Mexicaltzingo,L1,2,tramo
+Washington,L1,Santa Filomena,L1,2,tramo
+Santa Filomena,L1,Washington,L1,2,tramo
+Santa Filomena,L1,Unidad Deportiva,L1,3,tramo
+Unidad Deportiva,L1,Santa Filomena,L1,3,tramo
+Unidad Deportiva,L1,Urdaneta,L1,2,tramo
+Urdaneta,L1,Unidad Deportiva,L1,2,tramo
+Urdaneta,L1,18 de Marzo,L1,3,tramo
+18 de Marzo,L1,Urdaneta,L1,3,tramo
+18 de Marzo,L1,Isla Raza,L1,2,tramo
+Isla Raza,L1,18 de Marzo,L1,2,tramo
+Isla Raza,L1,Patria,L1,2,tramo
+Patria,L1,Isla Raza,L1,2,tramo
+Patria,L1,España,L1,3,tramo
+España,L1,Patria,L1,3,tramo
+España,L1,Santuario Mártires de Cristo Rey,L1,2,tramo
+Santuario Mártires de Cristo Rey,L1,España,L1,2,tramo
+Santuario Mártires de Cristo Rey,L1,Periférico Sur,L1,3,tramo
+Periférico Sur,L1,Santuario Mártires de Cristo Rey,L1,3,tramo
+Periférico Sur,L1,Periférico Sur,MP,3,transbordo
+Periférico Sur,MP,Terminal Sur de Autobuses,MP,2,tramo
+Periférico Sur,MP,San Sebastianito,MP,2,tramo
+Periférico Sur,MP,Periférico Sur,L1,3,transbordo
+Plaza Universidad,L2,Juárez,L2,3,tramo
+Plaza Universidad,L2,San Juan de Dios,L2,2,tramo
+Plaza Universidad,L2,Guadalajara Centro,L3,7,transbordo
+San Juan de Dios,L2,Plaza Universidad,L2,2,tramo
+San Juan de Dios,L2,Belisario Domínguez,L2,3,tramo
+San Juan de Dios,L2,San Juan de Dios,MC,3,transbordo
+San Juan de Dios,MC,Alameda,MC,2,tramo
+San Juan de Dios,MC,Bicentenario,MC,2,tramo
+San Juan de Dios,MC,San Juan de Dios,L2,3,transbordo
+Belisario Domínguez,L2,San Juan de Dios,L2,3,tramo
+Belisario Domínguez,L2,Oblatos,L2,2,tramo
+Oblatos,L2,Belisario Domínguez,L2,2,tramo
+Oblatos,L2,Cristóbal de Oñate,L2,3,tramo
+Cristóbal de Oñate,L2,Oblatos,L2,3,tramo
+Cristóbal de Oñate,L2,San Andrés,L2,2,tramo
+San Andrés,L2,Cristóbal de Oñate,L2,2,tramo
+San Andrés,L2,San Jacinto,L2,3,tramo
+San Jacinto,L2,San Andrés,L2,3,tramo
+San Jacinto,L2,La Aurora,L2,2,tramo
+La Aurora,L2,San Jacinto,L2,2,tramo
+La Aurora,L2,Tetlán,L2,3,tramo
+Tetlán,L2,La Aurora,L2,3,tramo
+Arcos de Zapopan,L3,Periférico Belenes,L3,2,tramo
+Periférico Belenes,L3,Arcos de Zapopan,L3,2,tramo
+Periférico Belenes,L3,Mercado del Mar,L3,3,tramo
+Periférico Belenes,L3,Periférico Belenes,MP,3,transbordo
+Periférico Belenes,MP,San Isidro,MP,2,tramo
+Periférico Belenes,MP,La Tuzanía,MP,2,tramo
+Periférico Belenes,MP,Periférico Belenes,L3,3,transbordo
+Mercado del Mar,L3,Periférico Belenes,L3,3,tramo
+Mercado del Mar,L3,Zapopan Centro,L3,2,tramo
+Zapopan Centro,L3,Mercado del Mar,L3,2,tramo
+Zapopan Centro,L3,Plaza Patria,L3,3,tramo
+Plaza Patria,L3,Zapopan Centro,L3,3,tramo
+Plaza Patria,L3,Circunvalación Country,L3,2,tramo
+Circunvalación Country,L3,Plaza Patria,L3,2,tramo
+Circunvalación Country,L3,Ávila Camacho,L3,3,tramo
+La Normal,L3,Ávila Camacho,L3,2,tramo
+La Normal,L3,Santuario,L3,2,tramo
+Santuario,L3,La Normal,L3,2,tramo
+Santuario,L3,Guadalajara Centro,L3,3,tramo
+Guadalajara Centro,L3,Santuario,L3,3,tramo
+Guadalajara Centro,L3,Independencia,L3,2,tramo
+Guadalajara Centro,L3,Plaza Universidad,L2,7,transbordo
+Independencia,L3,Guadalajara Centro,L3,2,tramo
+Independencia,L3,Plaza de la Bandera,L3,3,tramo
+Independencia,L3,Bicentenario,MC,6,transbordo
+Plaza de la Bandera,L3,Independencia,L3,3,tramo
+Plaza de la Bandera,L3,CUCEI,L3,2,tramo
+CUCEI,L3,Plaza de la Bandera,L3,2,tramo
+CUCEI,L3,Revolución,L3,3,tramo
+Revolución,L3,CUCEI,L3,3,tramo
+Revolución,L3,Río Nilo,L3,2,tramo
+Río Nilo,L3,Revolución,L3,2,tramo
+Río Nilo,L3,Tlaquepaque Centro,L3,3,tramo
+Tlaquepaque Centro,L3,Río Nilo,L3,3,tramo
+Tlaquepaque Centro,L3,Lázaro Cárdenas,L3,2,tramo
+Lázaro Cárdenas,L3,Tlaquepaque Centro,L3,2,tramo
+Lázaro Cárdenas,L3,Central de Autobuses,L3,3,tramo
+Central de Autobuses,L3,Lázaro Cárdenas,L3,3,tramo
+Las Juntas,L4,Jalisco 200 Años,L4,5,tramo
+Las Juntas,L4,Fray Angélico,MC,8,transbordo
+Jalisco 200 Años,L4,Las Juntas,L4,5,tramo
+Jalisco 200 Años,L4,Real del Valle,L4,5,tramo
+Real del Valle,L4,Jalisco 200 Años,L4,5,tramo
+Real del Valle,L4,Concepción del Valle,L4,5,tramo
+Concepción del Valle,L4,Real del Valle,L4,5,tramo
+Concepción del Valle,L4,El Cuervo,L4,5,tramo
+El Cuervo,L4,Concepción del Valle,L4,5,tramo
+El Cuervo,L4,Lomas del Sur,L4,5,tramo
+Lomas del Sur,L4,El Cuervo,L4,5,tramo
+Lomas del Sur,L4,CUTlajo,L4,5,tramo
+CUTlajo,L4,Lomas del Sur,L4,5,tramo
+CUTlajo,L4,Tlajomulco Centro,L4,5,tramo
+Tlajomulco Centro,L4,CUTlajo,L4,5,tramo
+Mirador,MC,Huentitán,MC,2,tramo
+Huentitán,MC,Mirador,MC,2,tramo
+Huentitán,MC,Zoológico,MC,2,tramo
+Zoológico,MC,Huentitán,MC,2,tramo
+Zoológico,MC,Independencia Norte,MC,2,tramo
+Independencia Norte,MC,Zoológico,MC,2,tramo
+Independencia Norte,MC,San Patricio,MC,2,tramo
+Independencia Norte,MC,Independencia Norte,MP,3,transbordo
+Independencia Norte,MP,Zoológico Guadalajara,MP,2,tramo
+Independencia Norte,MP,Lomas del Paraíso,MP,2,tramo
+Independencia Norte,MP,Independencia Norte,MC,3,transbordo
+San Patricio,MC,Independencia Norte,MC,2,tramo
+San Patricio,MC,Igualdad,MC,2,tramo
+Igualdad,MC,San Patricio,MC,2,tramo
+Igualdad,MC,Monumental,MC,2,tramo
+Monumental,MC,Igualdad,MC,2,tramo
+Monumental,MC,Monte Olivete,MC,2,tramo
+Monte Olivete,MC,Monumental,MC,2,tramo
+Monte Olivete,MC,Circunvalación,MC,2,tramo
+Circunvalación,MC,Monte Olivete,MC,2,tramo
+Circunvalación,MC,Ciencias de la Salud,MC,2,tramo
+Ciencias de la Salud,MC,Circunvalación,MC,2,tramo
+Ciencias de la Salud,MC,Juan Álvarez,MC,2,tramo
+Juan Álvarez,MC,Ciencias de la Salud,MC,2,tramo
+Juan Álvarez,MC,Alameda,MC,2,tramo
+Alameda,MC,Juan Álvarez,MC,2,tramo
+Alameda,MC,San Juan de Dios,MC,2,tramo
+Bicentenario,MC,San Juan de Dios,MC,2,tramo
+Bicentenario,MC,La Paz,MC,2,tramo
+Bicentenario,MC,Independencia,L3,6,transbordo
+La Paz,MC,Bicentenario,MC,2,tramo
+La Paz,MC,Niños Héroes,MC,2,tramo
+Niños Héroes,MC,La Paz,MC,2,tramo
+Niños Héroes,MC,Agua Azul,MC,2,tramo
+Agua Azul,MC,Niños Héroes,MC,2,tramo
+Agua Azul,MC,Ciprés,MC,2,tramo
+Ciprés,MC,Agua Azul,MC,2,tramo
+Ciprés,MC,Héroes de Nacozari,MC,2,tramo
+Héroes de Nacozari,MC,Ciprés,MC,2,tramo
+Héroes de Nacozari,MC,Lázaro Cárdenas (Calzada),MC,2,tramo
+Lázaro Cárdenas (Calzada),MC,Héroes de Nacozari,MC,2,tramo
+Lázaro Cárdenas (Calzada),MC,El Dean,MC,2,tramo
+El Dean,MC,Lázaro Cárdenas (Calzada),MC,2,tramo
+El Dean,MC,Zona Industrial,MC,2,tramo
+Zona Industrial,MC,El Dean,MC,2,tramo
+Zona Industrial,MC,López de Legazpi,MC,2,tramo
+López de Legazpi,MC,Zona Industrial,MC,2,tramo
+López de Legazpi,MC,Clemente Orozco,MC,2,tramo
+Clemente Orozco,MC,López de Legazpi,MC,2,tramo
+Clemente Orozco,MC,Artes Plásticas,MC,2,tramo
+Artes Plásticas,MC,Clemente Orozco,MC,2,tramo
+Artes Plásticas,MC,Esculturas,MC,2,tramo
+Esculturas,MC,Artes Plásticas,MC,2,tramo
+Esculturas,MC,Fray Angélico,MC,2,tramo
+Fray Angélico,MC,Esculturas,MC,2,tramo
+Fray Angélico,MC,Las Juntas,L4,8,transbordo
+Barranca de Huentitán,MP,Zoológico Guadalajara,MP,2,tramo
+Zoológico Guadalajara,MP,Barranca de Huentitán,MP,2,tramo
+Zoológico Guadalajara,MP,Independencia Norte,MP,2,tramo
+Lomas del Paraíso,MP,Independencia Norte,MP,2,tramo
+Lomas del Paraíso,MP,Rancho Nuevo,MP,2,tramo
+Rancho Nuevo,MP,Lomas del Paraíso,MP,2,tramo
+Rancho Nuevo,MP,La Experiencia,MP,2,tramo
+La Experiencia,MP,Rancho Nuevo,MP,2,tramo
+La Experiencia,MP,El Batán,MP,2,tramo
+El Batán,MP,La Experiencia,MP,2,tramo
+El Batán,MP,Periférico Norte,MP,2,tramo
+La Cantera,MP,Periférico Norte,MP,2,tramo
+La Cantera,MP,Tabachines,MP,2,tramo
+Tabachines,MP,La Cantera,MP,2,tramo
+Tabachines,MP,Constitución,MP,2,tramo
+Constitución,MP,Tabachines,MP,2,tramo
+Constitución,MP,Centro Cultural Universitario,MP,2,tramo
+Centro Cultural Universitario,MP,Constitución,MP,2,tramo
+Centro Cultural Universitario,MP,San Isidro,MP,2,tramo
+San Isidro,MP,Centro Cultural Universitario,MP,2,tramo
+San Isidro,MP,Periférico Belenes,MP,2,tramo
+La Tuzanía,MP,Periférico Belenes,MP,2,tramo
+La Tuzanía,MP,Santa Margarita,MP,2,tramo
+Santa Margarita,MP,La Tuzanía,MP,2,tramo
+Santa Margarita,MP,Acueducto,MP,2,tramo
+Acueducto,MP,Santa Margarita,MP,2,tramo
+Acueducto,MP,5 de Mayo,MP,2,tramo
+5 de Mayo,MP,Acueducto,MP,2,tramo
+5 de Mayo,MP,San Juan de Ocotán,MP,2,tramo
+San Juan de Ocotán,MP,5 de Mayo,MP,2,tramo
+San Juan de Ocotán,MP,Vallarta,MP,2,tramo
+Vallarta,MP,San Juan de Ocotán,MP,2,tramo
+Vallarta,MP,Estadio Chivas,MP,2,tramo
+Estadio Chivas,MP,Vallarta,MP,2,tramo
+Estadio Chivas,MP,Ciudad Judicial,MP,2,tramo
+Ciudad Judicial,MP,Estadio Chivas,MP,2,tramo
+Ciudad Judicial,MP,Ciudad Granja,MP,2,tramo
+Ciudad Granja,MP,Ciudad Judicial,MP,2,tramo
+Ciudad Granja,MP,Parque Metropolitano,MP,2,tramo
+Parque Metropolitano,MP,Ciudad Granja,MP,2,tramo
+Parque Metropolitano,MP,Chapalita Inn,MP,2,tramo
+Chapalita Inn,MP,Parque Metropolitano,MP,2,tramo
+Chapalita Inn,MP,El Colli,MP,2,tramo
+El Colli,MP,Chapalita Inn,MP,2,tramo
+El Colli,MP,Felipe Ruvalcaba,MP,2,tramo
+Felipe Ruvalcaba,MP,El Colli,MP,2,tramo
+Felipe Ruvalcaba,MP,Miramar,MP,2,tramo
+Miramar,MP,Felipe Ruvalcaba,MP,2,tramo
+Miramar,MP,Mariano Otero,MP,2,tramo
+Mariano Otero,MP,Miramar,MP,2,tramo
+Mariano Otero,MP,El Briseño,MP,2,tramo
+El Briseño,MP,Mariano Otero,MP,2,tramo
+El Briseño,MP,Agrícola,MP,2,tramo
+Agrícola,MP,El Briseño,MP,2,tramo
+Agrícola,MP,López Mateos,MP,2,tramo
+López Mateos,MP,Agrícola,MP,2,tramo
+López Mateos,MP,ITESO,MP,2,tramo
+ITESO,MP,López Mateos,MP,2,tramo
+ITESO,MP,Terminal Sur de Autobuses,MP,2,tramo
+Terminal Sur de Autobuses,MP,ITESO,MP,2,tramo
+Terminal Sur de Autobuses,MP,Periférico Sur,MP,2,tramo
+San Sebastianito,MP,Periférico Sur,MP,2,tramo
+San Sebastianito,MP,8 de Julio,MP,2,tramo
+8 de Julio,MP,San Sebastianito,MP,2,tramo
+8 de Julio,MP,Toluquilla,MP,2,tramo
+Toluquilla,MP,8 de Julio,MP,2,tramo
+Toluquilla,MP,Adolf Horn,MP,2,tramo
+Adolf Horn,MP,Toluquilla,MP,2,tramo
+Adolf Horn,MP,Artesanos,MP,2,tramo
+Artesanos,MP,Adolf Horn,MP,2,tramo
+Artesanos,MP,Las Pintas,MP,2,tramo
+Las Pintas,MP,Artesanos,MP,2,tramo
+Las Pintas,MP,Carretera a Chapala,MP,2,tramo
+Carretera a Chapala,MP,Las Pintas,MP,2,tramo

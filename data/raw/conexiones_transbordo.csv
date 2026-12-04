@@ -1,0 +1,11 @@
+estacion_a,linea_a,estacion_b,linea_b,minutos_caminata_simulados,nota
+Juárez,L1,Juárez,L2,0,Misma estación compartida por L1 y L2; el cambio de línea se cobra con la penalización de transbordo
+Ávila Camacho,L1,Ávila Camacho,L3,0,Misma estación compartida por L1 y L3; el cambio de línea se cobra con la penalización de transbordo
+Plaza Universidad,L2,Guadalajara Centro,L3,4,Correspondencia peatonal L2–L3 (estaciones con distinto nombre); 4 min de caminata SIMULADOS
+San Juan de Dios,L2,San Juan de Dios,MC,0,Misma estación: L2 y Mi Macro Calzada; se cobra la penalización de transbordo
+Bicentenario,MC,Independencia,L3,3,Correspondencia Mi Macro Calzada (Bicentenario) – L3 (Independencia); 3 min de caminata SIMULADOS
+Fray Angélico,MC,Las Juntas,L4,5,Correspondencia Mi Macro Calzada – L4; 5 min de caminata SIMULADOS
+Independencia Norte,MC,Independencia Norte,MP,0,Misma estación: Mi Macro Calzada y Mi Macro Periférico
+Periférico Norte,L1,Periférico Norte,MP,0,Misma estación: L1 y Mi Macro Periférico
+Periférico Belenes,L3,Periférico Belenes,MP,0,Misma estación: L3 y Mi Macro Periférico
+Periférico Sur,L1,Periférico Sur,MP,0,Misma estación: L1 y Mi Macro Periférico

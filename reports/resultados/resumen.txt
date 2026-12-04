@@ -1,0 +1,5 @@
+equipo: Python 3.13.18 · Linux x86_64
+pendiente_heap_disperso: 1.177
+pendiente_basico_disperso: 1.958
+pendiente_heap_denso: 1.932
+pendiente_basico_denso: 2.014

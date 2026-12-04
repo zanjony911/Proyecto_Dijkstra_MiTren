@@ -1,0 +1,120 @@
+origen,destino,minutos_simulados,linea
+Auditorio,Periférico Norte,3,L1
+Periférico Norte,Dermatológico,2,L1
+Dermatológico,Atemajac,3,L1
+Atemajac,División del Norte,2,L1
+División del Norte,Ávila Camacho,3,L1
+Ávila Camacho,Mezquitán,2,L1
+Mezquitán,Refugio,2,L1
+Refugio,Juárez,3,L1
+Juárez,Mexicaltzingo,3,L1
+Mexicaltzingo,Washington,2,L1
+Washington,Santa Filomena,2,L1
+Santa Filomena,Unidad Deportiva,3,L1
+Unidad Deportiva,Urdaneta,2,L1
+Urdaneta,18 de Marzo,3,L1
+18 de Marzo,Isla Raza,2,L1
+Isla Raza,Patria,2,L1
+Patria,España,3,L1
+España,Santuario Mártires de Cristo Rey,2,L1
+Santuario Mártires de Cristo Rey,Periférico Sur,3,L1
+Juárez,Plaza Universidad,3,L2
+Plaza Universidad,San Juan de Dios,2,L2
+San Juan de Dios,Belisario Domínguez,3,L2
+Belisario Domínguez,Oblatos,2,L2
+Oblatos,Cristóbal de Oñate,3,L2
+Cristóbal de Oñate,San Andrés,2,L2
+San Andrés,San Jacinto,3,L2
+San Jacinto,La Aurora,2,L2
+La Aurora,Tetlán,3,L2
+Arcos de Zapopan,Periférico Belenes,2,L3
+Periférico Belenes,Mercado del Mar,3,L3
+Mercado del Mar,Zapopan Centro,2,L3
+Zapopan Centro,Plaza Patria,3,L3
+Plaza Patria,Circunvalación Country,2,L3
+Circunvalación Country,Ávila Camacho,3,L3
+Ávila Camacho,La Normal,2,L3
+La Normal,Santuario,2,L3
+Santuario,Guadalajara Centro,3,L3
+Guadalajara Centro,Independencia,2,L3
+Independencia,Plaza de la Bandera,3,L3
+Plaza de la Bandera,CUCEI,2,L3
+CUCEI,Revolución,3,L3
+Revolución,Río Nilo,2,L3
+Río Nilo,Tlaquepaque Centro,3,L3
+Tlaquepaque Centro,Lázaro Cárdenas,2,L3
+Lázaro Cárdenas,Central de Autobuses,3,L3
+Las Juntas,Jalisco 200 Años,5,L4
+Jalisco 200 Años,Real del Valle,5,L4
+Real del Valle,Concepción del Valle,5,L4
+Concepción del Valle,El Cuervo,5,L4
+El Cuervo,Lomas del Sur,5,L4
+Lomas del Sur,CUTlajo,5,L4
+CUTlajo,Tlajomulco Centro,5,L4
+Mirador,Huentitán,2,MC
+Huentitán,Zoológico,2,MC
+Zoológico,Independencia Norte,2,MC
+Independencia Norte,San Patricio,2,MC
+San Patricio,Igualdad,2,MC
+Igualdad,Monumental,2,MC
+Monumental,Monte Olivete,2,MC
+Monte Olivete,Circunvalación,2,MC
+Circunvalación,Ciencias de la Salud,2,MC
+Ciencias de la Salud,Juan Álvarez,2,MC
+Juan Álvarez,Alameda,2,MC
+Alameda,San Juan de Dios,2,MC
+San Juan de Dios,Bicentenario,2,MC
+Bicentenario,La Paz,2,MC
+La Paz,Niños Héroes,2,MC
+Niños Héroes,Agua Azul,2,MC
+Agua Azul,Ciprés,2,MC
+Ciprés,Héroes de Nacozari,2,MC
+Héroes de Nacozari,Lázaro Cárdenas (Calzada),2,MC
+Lázaro Cárdenas (Calzada),El Dean,2,MC
+El Dean,Zona Industrial,2,MC
+Zona Industrial,López de Legazpi,2,MC
+López de Legazpi,Clemente Orozco,2,MC
+Clemente Orozco,Artes Plásticas,2,MC
+Artes Plásticas,Esculturas,2,MC
+Esculturas,Fray Angélico,2,MC
+Barranca de Huentitán,Zoológico Guadalajara,2,MP
+Zoológico Guadalajara,Independencia Norte,2,MP
+Independencia Norte,Lomas del Paraíso,2,MP
+Lomas del Paraíso,Rancho Nuevo,2,MP
+Rancho Nuevo,La Experiencia,2,MP
+La Experiencia,El Batán,2,MP
+El Batán,Periférico Norte,2,MP
+Periférico Norte,La Cantera,2,MP
+La Cantera,Tabachines,2,MP
+Tabachines,Constitución,2,MP
+Constitución,Centro Cultural Universitario,2,MP
+Centro Cultural Universitario,San Isidro,2,MP
+San Isidro,Periférico Belenes,2,MP
+Periférico Belenes,La Tuzanía,2,MP
+La Tuzanía,Santa Margarita,2,MP
+Santa Margarita,Acueducto,2,MP
+Acueducto,5 de Mayo,2,MP
+5 de Mayo,San Juan de Ocotán,2,MP
+San Juan de Ocotán,Vallarta,2,MP
+Vallarta,Estadio Chivas,2,MP
+Estadio Chivas,Ciudad Judicial,2,MP
+Ciudad Judicial,Ciudad Granja,2,MP
+Ciudad Granja,Parque Metropolitano,2,MP
+Parque Metropolitano,Chapalita Inn,2,MP
+Chapalita Inn,El Colli,2,MP
+El Colli,Felipe Ruvalcaba,2,MP
+Felipe Ruvalcaba,Miramar,2,MP
+Miramar,Mariano Otero,2,MP
+Mariano Otero,El Briseño,2,MP
+El Briseño,Agrícola,2,MP
+Agrícola,López Mateos,2,MP
+López Mateos,ITESO,2,MP
+ITESO,Terminal Sur de Autobuses,2,MP
+Terminal Sur de Autobuses,Periférico Sur,2,MP
+Periférico Sur,San Sebastianito,2,MP
+San Sebastianito,8 de Julio,2,MP
+8 de Julio,Toluquilla,2,MP
+Toluquilla,Adolf Horn,2,MP
+Adolf Horn,Artesanos,2,MP
+Artesanos,Las Pintas,2,MP
+Las Pintas,Carretera a Chapala,2,MP

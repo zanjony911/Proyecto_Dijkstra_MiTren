@@ -1,0 +1,6 @@
+# El cálculo de rutas y las pruebas solo usan la biblioteca estándar de Python.
+# Estas dependencias son para las gráficas y el notebook.
+matplotlib>=3.7
+networkx>=3.1      # solo dibujo y validación externa; NO calcula las rutas
+scipy>=1.10        # acomodo automático de nodos en visualizacion.dibujar_red
+notebook>=7.0
